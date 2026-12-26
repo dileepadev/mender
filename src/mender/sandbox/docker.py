@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import contextlib
 import os
+import shutil
 import subprocess
+import tempfile
 import time
 import uuid
+import weakref
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -18,6 +21,7 @@ from mender.config import SandboxConfig
 from mender.sandbox.runner import CommandResult, _tail
 
 TEARDOWN_TIMEOUT_SECONDS = 30
+CONTAINER_HOME = "/home/mender"
 
 
 class SandboxError(RuntimeError):
@@ -34,15 +38,43 @@ class DockerRunner:
 
     name = "docker"
 
-    def __init__(self, config: SandboxConfig, *, docker_binary: str = "docker") -> None:
+    def __init__(
+        self,
+        config: SandboxConfig,
+        *,
+        docker_binary: str = "docker",
+        home: Path | None = None,
+    ) -> None:
         """Store the sandbox limits this runner enforces.
 
         Args:
             config: The validated ``sandbox`` block from ``mender.yaml``.
             docker_binary: Executable to invoke. Overridable for testing.
+            home: Host directory mounted as the container user's home. Packages
+                installed by ``setup_command`` land here and survive into the
+                offline runs that follow. Created on demand by
+                :meth:`for_setup` when omitted.
         """
         self.config = config
         self.docker_binary = docker_binary
+        self.home = home
+
+    def for_setup(self) -> DockerRunner:
+        """Return a sibling that may reach the network, sharing this one's home.
+
+        Installing dependencies needs a network; running a repository's tests
+        does not. Splitting them is what lets the second stay sealed. The home
+        directory is the only thing the two containers share besides the
+        workspace, and it is deleted along with this runner.
+        """
+        if self.home is None:
+            self.home = Path(tempfile.mkdtemp(prefix="mender-home-"))
+            weakref.finalize(self, shutil.rmtree, self.home, ignore_errors=True)
+        return DockerRunner(
+            self.config.model_copy(update={"network": True}),
+            docker_binary=self.docker_binary,
+            home=self.home,
+        )
 
     def run(
         self,
@@ -142,6 +174,20 @@ class DockerRunner:
             "--workdir",
             "/workspace",
         ]
+        git_directory = workspace.resolve() / ".git"
+        if git_directory.exists():
+            # Git runs on the host after this container has finished. A hook or
+            # a config entry written from in here would run there, outside every
+            # limit above, so the sandbox may read the history and never write it.
+            args += ["--volume", f"{git_directory}:/workspace/.git:ro"]
+        if self.home is not None:
+            args += [
+                "--volume",
+                f"{self.home.resolve()}:{CONTAINER_HOME}",
+                "--env",
+                f"HOME={CONTAINER_HOME}",
+            ]
+            command = f'export PATH="$HOME/.local/bin:$PATH"\n{command}'
         for key, value in (env or {}).items():
             args += ["--env", f"{key}={value}"]
         args += [self.config.image, "sh", "-c", command]

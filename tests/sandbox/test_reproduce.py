@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from tests.helpers import FakeRunner, result
 
+from mender.classify import classify
 from mender.config import MenderConfig
 from mender.sandbox.reproduce import reproduce
 
@@ -79,3 +81,49 @@ def test_the_first_run_is_the_one_worth_diagnosing(config: MenderConfig, tmp_pat
     runner = FakeRunner(lambda command, _: result(command, exit_code=1, stdout="first"))
 
     assert reproduce(runner, config, tmp_path).first_run.stdout == "first"
+
+
+# --- Failing the way CI did --------------------------------------------------
+
+IMPORT_LOG = "E   ImportError: cannot import name 'format_price' from 'app.utils'\n"
+
+
+@pytest.mark.parametrize(
+    ("output", "reason"),
+    [
+        ("/usr/bin/python: No module named pytest\n", "no failure signature"),
+        ("E   ModuleNotFoundError: No module named 'requests'\n", "expected name"),
+        ("E   ImportError: cannot import name 'other' from 'app.utils'\n", "'format_price'"),
+        ("src/a.py:1:8: F401 [*] `os` imported but unused\n", "found lint"),
+    ],
+    ids=["no-test-runner", "missing-dependency", "another-symbol", "another-class"],
+)
+def test_a_different_failure_is_not_a_reproduction(
+    config: MenderConfig, tmp_path: Path, output: str, reason: str
+) -> None:
+    """An empty container fails too. That says nothing about the bug."""
+    runner = FakeRunner(lambda command, _: result(command, exit_code=1, stdout=output))
+
+    reproduction = reproduce(runner, config, tmp_path, expected=classify(IMPORT_LOG))
+
+    assert not reproduction.reproduced
+    assert not reproduction.flaky
+    assert reason in reproduction.summary
+
+
+def test_the_same_failure_is_a_reproduction(config: MenderConfig, tmp_path: Path) -> None:
+    runner = FakeRunner(lambda command, _: result(command, exit_code=1, stdout=IMPORT_LOG))
+
+    assert reproduce(runner, config, tmp_path, expected=classify(IMPORT_LOG)).reproduced
+
+
+def test_a_run_that_was_killed_is_not_a_reproduction(config: MenderConfig, tmp_path: Path) -> None:
+    killed = result("run-tests", exit_code=124, stdout=IMPORT_LOG).model_copy(
+        update={"timed_out": True}
+    )
+
+    reproduction = reproduce(
+        FakeRunner(lambda *_: killed), config, tmp_path, expected=classify(IMPORT_LOG)
+    )
+
+    assert "it was killed" in reproduction.summary

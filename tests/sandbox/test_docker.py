@@ -102,3 +102,12 @@ def test_the_container_is_force_removed_even_when_the_run_explodes(
 
 def test_availability_is_false_without_a_daemon() -> None:
     assert available("definitely-not-installed") is False
+
+
+def test_the_git_directory_is_read_only(tmp_path: Path) -> None:
+    """A hook written in the sandbox would run on the host."""
+    assert not any(":ro" in arg for arg in args_for(SandboxConfig(), tmp_path))
+
+    (tmp_path / ".git").mkdir()
+
+    assert f"{tmp_path.resolve()}/.git:/workspace/.git:ro" in args_for(SandboxConfig(), tmp_path)
