@@ -11,12 +11,21 @@ import subprocess
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from mender.models import Patch
-from mender.patch.workspace import apply_patch
+from mender.github.client import GitHubClient, GitHubError
+from mender.models import FailedRun, Patch
+from mender.patch.workspace import apply_patch, resolve_within
 from mender.report import Outcome, RepairReport
-from mender.ship.evidence import Evidence
+from mender.ship.evidence import Evidence, run_marker
 
 GIT_TIMEOUT_SECONDS = 300
+
+BRANCH_NAMESPACE = "mender/"
+"""Every branch Mender pushes starts with this, which is how it knows its own."""
+
+LABELS = {
+    "mender": ("5319e7", "Opened by Mender"),
+    "mender:abstained": ("d4c5f9", "Mender diagnosed this and declined to ship a fix"),
+}
 
 
 class ShipError(RuntimeError):
@@ -71,7 +80,12 @@ class GitHubPublisher:
     """Opens a real pull request, or a real issue, through the ``gh`` CLI.
 
     A shipped fix becomes a branch, a commit, and a pull request. Everything
-    else becomes an issue carrying the diagnosis. Mender never merges either.
+    else becomes an issue carrying the diagnosis. Mender never merges either,
+    and never force-pushes.
+
+    Publishing the same run twice returns what the first time opened. A worker
+    that dies between opening a pull request and recording that it did will be
+    asked to do it again.
     """
 
     name = "github"
@@ -80,17 +94,21 @@ class GitHubPublisher:
         self,
         *,
         base_branch: str = "main",
-        branch_prefix: str = "mender/fix",
+        branch_prefix: str = f"{BRANCH_NAMESPACE}fix",
         remote: str = "origin",
+        client: GitHubClient | None = None,
         git_binary: str = "git",
         gh_binary: str = "gh",
     ) -> None:
         """Configure how the branch and pull request are created.
 
         Args:
-            base_branch: The branch the pull request targets.
+            base_branch: The branch the pull request targets when the run does
+                not say which branch it was on.
             branch_prefix: Prefix for the branch Mender pushes.
             remote: Git remote to push to.
+            client: Supplies credentials and the identity commits are made
+                under. Defaults to the account ``gh`` is signed in as.
             git_binary: Git executable.
             gh_binary: GitHub CLI executable.
         """
@@ -99,6 +117,7 @@ class GitHubPublisher:
         self.remote = remote
         self.git_binary = git_binary
         self.gh_binary = gh_binary
+        self.client = client or GitHubClient(gh_binary=gh_binary)
 
     def publish(self, report: RepairReport, evidence: Evidence, *, workspace: Path) -> str:
         """Open a pull request for a proven fix, or an issue for anything else.
@@ -114,56 +133,152 @@ class GitHubPublisher:
         Raises:
             ShipError: If git or the GitHub CLI failed.
         """
+        try:
+            environment = self._environment(report.run)
+        except GitHubError as exc:
+            raise ShipError(str(exc)) from exc
         if report.outcome is Outcome.SHIPPED and report.patch is not None:
-            return self._open_pull_request(report.patch, evidence, workspace)
-        return self._open_issue(evidence, workspace)
+            return self._open_pull_request(
+                report.run, report.patch, evidence, workspace, environment
+            )
+        return self._open_issue(report.run, evidence, workspace, environment)
 
-    def _open_pull_request(self, patch: Patch, evidence: Evidence, workspace: Path) -> str:
+    def _environment(self, run: FailedRun) -> dict[str, str]:
+        """Credentials and identity for every command one publication runs."""
+        bot = self.client.tokens.identity(run.repository)
+        return {
+            **self.client.environment(run.repository),
+            "GIT_AUTHOR_NAME": bot.name,
+            "GIT_AUTHOR_EMAIL": bot.email,
+            "GIT_COMMITTER_NAME": bot.name,
+            "GIT_COMMITTER_EMAIL": bot.email,
+        }
+
+    def _open_pull_request(
+        self,
+        run: FailedRun,
+        patch: Patch,
+        evidence: Evidence,
+        workspace: Path,
+        environment: dict[str, str],
+    ) -> str:
         """Branch, commit, push, and open the pull request."""
-        branch = f"{self.branch_prefix}-{_slug(evidence.title)}"
-        self._git(workspace, "checkout", "-b", branch)
+        branch = f"{self.branch_prefix}-{_slug(evidence.title)}-{run.short_commit}"
+        if run.run_id is not None:
+            existing = _run(
+                [
+                    self.gh_binary,
+                    *("pr", "list", "--head", branch, "--state", "all"),
+                    *("--json", "url", "--jq", ".[0].url // empty"),
+                ],
+                workspace,
+                environment,
+            )
+            if existing:
+                return existing
+        _require_unmodified(workspace, patch)
+
+        def git(*args: str) -> None:
+            _run([self.git_binary, *args], workspace, environment)
+
+        git("checkout", "-b", branch)
         apply_patch(workspace, patch)
-        self._git(workspace, "add", "--", *patch.paths)
-        self._git(
-            workspace,
+        git("add", "--", *patch.paths)
+        git(
             "commit",
+            # Signing would use the operator's key for a commit they did not make.
+            "--no-gpg-sign",
             "-m",
             f"fix(mender): {evidence.title.removeprefix('Fix: ')}",
             "-m",
             "Authored by Mender. The regression test and proof are in the pull request.",
         )
-        self._git(workspace, "push", "--set-upstream", self.remote, branch)
-        return self._gh(
-            workspace,
+        git("push", "--set-upstream", self.remote, branch)
+        return self._create(
             "pr",
-            "create",
-            "--base",
-            self.base_branch,
-            "--head",
-            branch,
-            "--title",
-            evidence.title,
-            "--body",
-            evidence.body,
+            # The fix belongs on the branch that broke. Aimed anywhere else, the
+            # pull request would carry that branch's other commits with it.
+            ["--base", run.branch or self.base_branch, "--head", branch],
+            evidence,
+            workspace,
+            environment,
         )
 
-    def _open_issue(self, evidence: Evidence, workspace: Path) -> str:
+    def _open_issue(
+        self,
+        run: FailedRun,
+        evidence: Evidence,
+        workspace: Path,
+        environment: dict[str, str],
+    ) -> str:
         """Open the abstention issue."""
-        args = ["issue", "create", "--title", evidence.title, "--body", evidence.body]
+        if run.run_id is not None:
+            existing = _run(
+                [
+                    self.gh_binary,
+                    *("issue", "list", "--label", "mender", "--state", "all"),
+                    *("--limit", "100", "--json", "url,body"),
+                    "--jq",
+                    f'[.[] | select(.body | contains("{run_marker(run)}"))][0].url // empty',
+                ],
+                workspace,
+                environment,
+            )
+            if existing:
+                return existing
+        return self._create("issue", [], evidence, workspace, environment)
+
+    def _create(
+        self,
+        kind: str,
+        extra: list[str],
+        evidence: Evidence,
+        workspace: Path,
+        environment: dict[str, str],
+    ) -> str:
+        """Open an issue or a pull request, creating Mender's labels if needed."""
+        args = [self.gh_binary, kind, "create", *extra]
+        args += ["--title", evidence.title, "--body", evidence.body]
         for label in evidence.labels:
             args += ["--label", label]
-        return self._gh(workspace, *args)
+        try:
+            return _run(args, workspace, environment)
+        except ShipError as exc:
+            # A repository Mender has never published to does not have its
+            # labels yet, and gh refuses to guess.
+            if "not found" not in str(exc) or "label" not in str(exc):
+                raise
+        for label in evidence.labels:
+            colour, description = LABELS.get(label, ("ededed", ""))
+            _run(
+                [
+                    *(self.gh_binary, "label", "create", label, "--force"),
+                    *("--color", colour, "--description", description),
+                ],
+                workspace,
+                environment,
+            )
+        return _run(args, workspace, environment)
 
-    def _git(self, workspace: Path, *args: str) -> str:
-        """Run a git command in the workspace."""
-        return _run([self.git_binary, *args], workspace)
 
-    def _gh(self, workspace: Path, *args: str) -> str:
-        """Run a GitHub CLI command in the workspace."""
-        return _run([self.gh_binary, *args], workspace)
+def _require_unmodified(workspace: Path, patch: Patch) -> None:
+    """Check that a patch starts from the code that is actually committed.
+
+    The patch was built against a directory a repository's own test suite could
+    write to. If a file there no longer matched the commit, the pull request
+    would carry changes that nobody proposed and the evidence never mentions.
+    """
+    for edit in patch.effective_edits:
+        target = resolve_within(workspace, edit.path)
+        current = target.read_text(encoding="utf-8") if target.is_file() else None
+        if edit.before != current:
+            raise ShipError(
+                f"{edit.path} changed while the repair was running, so the patch no "
+                f"longer describes what would be committed. Nothing was published."
+            )
 
 
-def _run(args: list[str], workspace: Path) -> str:
+def _run(args: list[str], workspace: Path, environment: dict[str, str]) -> str:
     """Run a command and return its trimmed output, or raise."""
     try:
         completed = subprocess.run(  # noqa: S603 - argument list, never a shell
@@ -174,6 +289,7 @@ def _run(args: list[str], workspace: Path) -> str:
             errors="replace",
             timeout=GIT_TIMEOUT_SECONDS,
             check=False,
+            env=environment,
         )
     except FileNotFoundError as exc:
         raise ShipError(f"{args[0]!r} is not installed or not on PATH.") from exc
