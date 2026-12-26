@@ -50,6 +50,7 @@ Changes are organized into the following categories:
 - When a patch breaks another check, the issue now shows what that check said.
 - An agent that proposes the same patch twice is not asked a third time.
 - Pull requests link to the failing run, and long titles are no longer cut off inside a word.
+- An earlier pull request for the same run is found by the run it names, not by its title, so rewording a diagnosis cannot open a second one.
 
 <!-- e.g., -->
 <!-- Unreleased -->

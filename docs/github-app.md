@@ -4,7 +4,7 @@ How to connect Mender to a repository, so that a failed GitHub Actions run reach
 
 You do not need any of this to try Mender out. `mender run <run URL>` uses whatever account the `gh` command is signed in as, and writes its result to a file. An App is worth setting up when you want Mender to act on its own, under its own name, with less access than you have.
 
-> **Partly proven.** `mender run` has signed in as a real App and opened [a pull request](https://github.com/dileepadev/mender-experiment/pull/2) and [an issue](https://github.com/dileepadev/mender-experiment/issues/1) on a repository built for the purpose. The webhook route, `mender watch` with `mender work`, has handled a signed copy of a real delivery, but not yet one sent by GitHub itself. Start with a repository you do not mind experimenting on, and leave out `--publish github` until the dry runs look right.
+> **Partly proven.** `mender run` has signed in as a real App and opened [a pull request](https://github.com/dileepadev/mender-experiment/pull/2) and [an issue](https://github.com/dileepadev/mender-experiment/issues/1) on a repository built for the purpose. The webhook route, `mender watch` with `mender work`, has taken a delivery sent by GitHub to a proven fix, as a dry run. That one came from a webhook on the repository, relayed by GitHub's `gh webhook forward`, rather than from the App's own webhook. Start with a repository you do not mind experimenting on, and leave out `--publish github` until the dry runs look right.
 
 ## Table of Contents
 
