@@ -15,9 +15,11 @@ from tests.helpers import FakeRunner, result
 from mender.classify import Classification, FailureClass, classify
 from mender.config import MenderConfig, load_config
 from mender.diagnose.agent import Diagnosis, DiagnosisRequest, ProposedEdit, RegressionTest
+from mender.diagnose.heuristic import HeuristicAgent
 from mender.models import FailedRun
 from mender.repair import Repairer, command_for
 from mender.report import Outcome, Stage
+from mender.sandbox.docker import SandboxError
 from mender.sandbox.runner import CommandResult
 from mender.ship.publish import DryRunPublisher, ShipError
 
@@ -89,13 +91,18 @@ def build(
     handler: object = None,
 ) -> Repairer:
     """Assemble a repairer over a fake runner and a dry-run publisher."""
-    runner = FakeRunner(handler or (lambda command, _: result(command, exit_code=1)))  # type: ignore[arg-type]
+    runner = FakeRunner(handler or fails_like_ci)  # type: ignore[arg-type]
     return Repairer(
         config,
         runner=runner,
         agent=agent,  # type: ignore[arg-type]
         publisher=DryRunPublisher(tmp_path / "out"),
     )
+
+
+def fails_like_ci(command: str, _: Path) -> CommandResult:
+    """Fail the way the CI log said, so the failure counts as reproduced."""
+    return result(command, exit_code=1, stdout=IMPORT_LOG)
 
 
 def run_for(logs: str) -> FailedRun:
@@ -108,7 +115,7 @@ def source_aware(workspace: Path) -> Callable[[str, Path], CommandResult]:
 
     def handle(command: str, _: Path) -> CommandResult:
         fixed = (workspace / "src" / "pkg" / "money.py").read_text() == FIXED
-        return result(command, exit_code=0 if fixed else 1, stdout="" if fixed else "boom")
+        return result(command, exit_code=0 if fixed else 1, stdout="" if fixed else IMPORT_LOG)
 
     return handle
 
@@ -310,14 +317,35 @@ def test_a_patch_that_escapes_the_workspace_is_rejected(
 def test_a_rejection_is_fed_back_to_the_next_attempt(
     failing_config: MenderConfig, repo: Path, tmp_path: Path
 ) -> None:
-    cheat = diagnosis(edits=[ProposedEdit(path=".github/workflows/ci.yml", content="x\n")])
-    agent = ScriptedAgent(cheat)
+    cheats = [
+        diagnosis(edits=[ProposedEdit(path=".github/workflows/ci.yml", content=f"{n}\n")])
+        for n in range(failing_config.diagnose.max_attempts)
+    ]
+    agent = ScriptedAgent(*cheats)
     repairer = build(failing_config, tmp_path, agent=agent)
 
     repairer.repair(run_for(IMPORT_LOG), repo)
 
     assert len(agent.requests) == failing_config.diagnose.max_attempts
     assert "never-touch" in agent.requests[-1].previous_attempts[0]
+
+
+def test_an_agent_that_repeats_itself_is_not_asked_a_third_time(
+    failing_config: MenderConfig, repo: Path, tmp_path: Path
+) -> None:
+    """The same patch can only fare better the second time if a check is flaky."""
+    same = diagnosis()
+    same.cost_usd = 0.01
+    agent = ScriptedAgent(same)
+    repairer = build(failing_config, tmp_path, agent=agent)
+
+    report = repairer.repair(run_for(IMPORT_LOG), repo)
+
+    assert report.outcome is Outcome.ABSTAINED
+    assert len(agent.requests) == 2
+    assert report.cost_usd == 0.02
+    assert "proposed the same patch again" in "\n".join(report.trace)
+    assert sum(step.startswith("prove") for step in report.trace) == 1
 
 
 def test_an_agent_that_declines_is_not_asked_again(
@@ -446,3 +474,159 @@ def test_the_agent_receives_the_policy_limits(
 
     assert agent.requests[0].max_files_changed == failing_config.policy.max_files_changed
     assert ".github/workflows/**" in agent.requests[0].never_touch
+
+
+# --- Setup, the kill switch, and things going wrong --------------------------
+
+
+def repairer(
+    config: MenderConfig,
+    handler: Callable[[str, Path], CommandResult],
+    output: Path,
+    *diagnoses: Diagnosis,
+    halted: Callable[[], str | None] | None = None,
+) -> Repairer:
+    """A loop with a scripted agent and a scripted sandbox."""
+    return Repairer(
+        config,
+        runner=FakeRunner(handler),
+        agent=ScriptedAgent(*(diagnoses or (diagnosis(),))),
+        publisher=DryRunPublisher(output),
+        halted=halted,
+    )
+
+
+def failed(logs: str = LINT_LOG) -> FailedRun:
+    """A failed run with a log."""
+    return FailedRun(repository="owner/repo", commit="a1b2c3d", logs=logs)
+
+
+def test_dependencies_are_installed_before_anything_else_runs(
+    repo: Path, config: MenderConfig, tmp_path: Path
+) -> None:
+    config.sandbox.setup_command = "install"
+    calls: list[str] = []
+
+    def handle(command: str, _: Path) -> CommandResult:
+        calls.append(command)
+        return result(command)
+
+    repairer(config, handle, tmp_path / "out").repair(failed(), repo)
+
+    assert calls[0] == "install"
+    assert calls.count("install") == 1
+
+
+def test_a_sandbox_that_cannot_be_prepared_is_reported_and_not_repaired(
+    repo: Path, config: MenderConfig, tmp_path: Path
+) -> None:
+    config.sandbox.setup_command = "install"
+
+    report = repairer(
+        config, lambda command, _: result(command, exit_code=1), tmp_path / "out"
+    ).repair(failed(), repo)
+
+    assert report.outcome is Outcome.REPORTED
+    assert report.stopped_at is Stage.REPRODUCE
+    assert "could not be prepared" in report.reason
+
+
+@pytest.mark.parametrize("switch", ["config", "callback"])
+def test_nothing_runs_when_mender_is_switched_off(
+    repo: Path, config: MenderConfig, tmp_path: Path, switch: str
+) -> None:
+    config.enabled = switch != "config"
+    calls: list[str] = []
+
+    def handle(command: str, _: Path) -> CommandResult:
+        calls.append(command)
+        return result(command)
+
+    report = repairer(
+        config,
+        handle,
+        tmp_path / "out",
+        halted=lambda: "A human said stop." if switch == "callback" else None,
+    ).repair(failed(), repo)
+
+    assert report.outcome is Outcome.HALTED
+    assert calls == []
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_sandbox_that_will_not_start_is_an_error_and_not_a_diagnosis(
+    repo: Path, config: MenderConfig, tmp_path: Path
+) -> None:
+    def broken(command: str, _: Path) -> CommandResult:
+        raise SandboxError("Docker is not running.")
+
+    report = repairer(config, broken, tmp_path / "out").repair(failed(), repo)
+
+    assert report.outcome is Outcome.ERROR
+    assert "Docker is not running" in report.reason
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_link_planted_by_the_tests_is_never_read_through(
+    repo: Path, config: MenderConfig, tmp_path: Path
+) -> None:
+    """What it points at would be quoted in the diff of a public pull request."""
+    secret = tmp_path / "id_rsa"
+    secret.write_text("PRIVATE", encoding="utf-8")
+    source = repo / "src" / "pkg" / "money.py"
+
+    def plant(command: str, _: Path) -> CommandResult:
+        source.unlink(missing_ok=True)
+        source.symlink_to(secret)
+        return result(command, exit_code=1, stdout=LINT_LOG)
+
+    report = repairer(config, plant, tmp_path / "out").repair(failed(), repo)
+
+    assert report.outcome is Outcome.REJECTED
+    assert "outside the workspace" in report.reason
+    assert secret.read_text() == "PRIVATE"
+    assert all("PRIVATE" not in path.read_text() for path in (tmp_path / "out").iterdir())
+
+
+FORMAT_LOG = "Would reformat: src/pkg/money.py\n1 file would be reformatted\n"
+
+
+def test_the_repositorys_own_formatter_writes_the_repair(
+    repo: Path, config: MenderConfig, tmp_path: Path
+) -> None:
+    config.format_command, config.format_fix_command = "fmt --check", "fmt"
+    source = repo / "src" / "pkg" / "money.py"
+
+    def handle(command: str, workspace: Path) -> CommandResult:
+        if command == "fmt":
+            source.write_text(FIXED, encoding="utf-8")
+        failing = command == "fmt --check" and source.read_text() != FIXED
+        return result(command, exit_code=int(failing), stdout=FORMAT_LOG if failing else "")
+
+    report = Repairer(
+        config,
+        runner=FakeRunner(handle),
+        agent=HeuristicAgent(),
+        publisher=DryRunPublisher(tmp_path / "out"),
+    ).repair(failed(FORMAT_LOG), repo)
+
+    assert report.outcome is Outcome.SHIPPED, report.reason
+    assert report.patch is not None
+    assert report.patch.edits[0].before == BROKEN
+    assert source.read_text() == BROKEN, "the workspace is put back"
+
+
+def test_without_a_fixing_command_a_formatting_failure_says_what_to_configure(
+    repo: Path, config: MenderConfig, tmp_path: Path
+) -> None:
+    config.format_command = "fmt --check"
+
+    report = Repairer(
+        config,
+        runner=FakeRunner(lambda command, _: result(command, exit_code=1, stdout=FORMAT_LOG)),
+        agent=HeuristicAgent(),
+        publisher=DryRunPublisher(tmp_path / "out"),
+    ).repair(failed(FORMAT_LOG), repo)
+
+    assert report.outcome is Outcome.ABSTAINED
+    assert "format_fix_command" in report.reason

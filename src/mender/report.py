@@ -51,6 +51,9 @@ class Outcome(StrEnum):
     REPORTED = "reported"
     """Nothing to repair: an unknown class, a flaky test, or infrastructure."""
 
+    HALTED = "halted"
+    """The kill switch is on. Nothing is published, not even an abstention."""
+
     ERROR = "error"
     """Mender itself failed. Not the repository's fault."""
 
