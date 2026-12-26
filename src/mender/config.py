@@ -46,6 +46,14 @@ class SandboxConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     image: str = "python:3.12-slim"
+    setup_command: str | None = None
+    """Installs the repository's dependencies, once, before anything is reproduced.
+
+    The only command that ever runs with the network on. Everything after it —
+    reproduction, diagnosis, proof — runs under ``network``, which is off by
+    default.
+    """
+
     network: bool = False
     timeout_seconds: Annotated[int, Field(gt=0, le=3600)] = 600
     memory_mb: Annotated[int, Field(gt=0, le=32768)] = 2048
@@ -91,10 +99,19 @@ class MenderConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: Literal[1] = 1
+    enabled: bool = True
+    """The kill switch. ``false`` halts Mender on this repository immediately."""
+
     language: Literal["python"] = "python"
     test_command: Annotated[str, Field(min_length=1)]
     lint_command: str | None = None
     type_check_command: str | None = None
+    format_command: str | None = None
+    """Checks formatting without changing anything, e.g. ``ruff format --check .``."""
+
+    format_fix_command: str | None = None
+    """Rewrites files in place, e.g. ``ruff format .``. Run only in the sandbox."""
+
     sandbox: SandboxConfig = Field(default_factory=SandboxConfig)
     policy: PolicyConfig = Field(default_factory=PolicyConfig)
     diagnose: DiagnoseConfig = Field(default_factory=DiagnoseConfig)
@@ -138,18 +155,38 @@ def load_config(path: Path) -> MenderConfig:
         raw = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise ConfigError(f"Could not read {path}: {exc}") from exc
+    return parse_config(raw, source=str(path))
 
+
+def parse_config(raw: str, *, source: str = CONFIG_FILENAME) -> MenderConfig:
+    """Validate the text of a ``mender.yaml`` file.
+
+    Separate from :func:`load_config` because the worker reads this file from a
+    repository's default branch over the API, and never from the checkout that
+    failed: a branch must not be able to rewrite the limits it is judged by.
+
+    Args:
+        raw: The file's contents.
+        source: Where the text came from, for error messages.
+
+    Returns:
+        The validated configuration.
+
+    Raises:
+        ConfigError: If the text is not valid YAML or does not satisfy the
+            schema.
+    """
     try:
         data: Any = yaml.safe_load(raw)
     except yaml.YAMLError as exc:
-        raise ConfigError(f"{path} is not valid YAML: {exc}") from exc
+        raise ConfigError(f"{source} is not valid YAML: {exc}") from exc
 
     if data is None:
-        raise ConfigError(f"{path} is empty.")
+        raise ConfigError(f"{source} is empty.")
     if not isinstance(data, dict):
-        raise ConfigError(f"{path} must contain a YAML mapping at the top level.")
+        raise ConfigError(f"{source} must contain a YAML mapping at the top level.")
 
     try:
         return MenderConfig.model_validate(data)
     except ValidationError as exc:
-        raise ConfigError(f"{path} is invalid:\n{exc}") from exc
+        raise ConfigError(f"{source} is invalid:\n{exc}") from exc
