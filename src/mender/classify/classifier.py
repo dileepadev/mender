@@ -65,6 +65,14 @@ RULES: tuple[Rule, ...] = (
         r"docker: Error response from daemon|lost communication with the server|"
         r"The runner has received a shutdown signal|No space left on device",
     ),
+    # The workflow file names an action or a version that does not exist. The
+    # repair is an edit to CI configuration, which is never Mender's to make.
+    _rule(
+        "unresolvable-action",
+        FailureClass.INFRASTRUCTURE,
+        0.9,
+        r"Unable to resolve action",
+    ),
     # --- Dependency drift ----------------------------------------------------
     _rule(
         "resolver-conflict",
@@ -72,7 +80,7 @@ RULES: tuple[Rule, ...] = (
         0.9,
         r"ResolutionImpossible|The conflict is caused by|"
         r"pkg_resources\.(?:VersionConflict|DistributionNotFound)|"
-        r"ERROR: Cannot install",
+        r"ERROR: Cannot install|No solution found when resolving",
     ),
     _rule(
         "distribution-missing",

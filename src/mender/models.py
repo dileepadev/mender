@@ -63,11 +63,24 @@ class FailedRun(BaseModel):
     branch: str | None = None
     run_url: str | None = None
     last_green_commit: str | None = None
+    run_id: int | None = None
+    """The CI provider's identifier. ``None`` for a run described by hand."""
+
+    workflow_id: int | None = None
+    head_repository: str | None = None
+    """Where the failing commit lives. Differs from ``repository`` for a fork."""
 
     @property
     def short_commit(self) -> str:
         """The first seven characters of the commit SHA."""
         return self.commit[:7]
+
+    @property
+    def is_from_fork(self) -> bool:
+        """Whether the failing commit belongs to somebody else's repository."""
+        return self.head_repository is not None and (
+            self.head_repository.lower() != self.repository.lower()
+        )
 
 
 class FileEdit(BaseModel):
