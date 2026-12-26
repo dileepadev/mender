@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 from typing import Any
 
 from mender.models import FailedRun
@@ -18,6 +19,8 @@ from mender.models import FailedRun
 SIGNATURE_HEADER = "X-Hub-Signature-256"
 EVENT_HEADER = "X-GitHub-Event"
 SUPPORTED_EVENTS = ("workflow_run", "check_run", "check_suite")
+
+_RUN_URL = re.compile(r"/actions/runs/(\d{1,18})(?:/|$)")
 
 
 class WebhookError(ValueError):
@@ -96,9 +99,29 @@ def failed_run_from(payload: dict[str, Any], *, logs: str = "") -> FailedRun | N
         commit=commit,
         job=_string(run.get("name")) or "unknown",
         logs=logs,
-        branch=_string(run.get("head_branch")) or None,
+        branch=_string(run.get("head_branch"))
+        or _string(_dig(run, "check_suite", "head_branch"))
+        or None,
         run_url=_string(run.get("html_url")) or None,
+        run_id=_run_id(payload, run),
+        workflow_id=_integer(run.get("workflow_id")),
+        head_repository=_string(_dig(run, "head_repository", "full_name")) or None,
     )
+
+
+def _run_id(payload: dict[str, Any], run: dict[str, Any]) -> int | None:
+    """Find the workflow run an event is about.
+
+    ``workflow_run`` says so. ``check_run`` only links to a job inside it, and
+    ``check_suite`` does not say at all.
+    """
+    if isinstance(payload.get("workflow_run"), dict):
+        return _integer(run.get("id"))
+    for field in ("html_url", "details_url"):
+        match = _RUN_URL.search(_string(run.get(field)))
+        if match is not None:
+            return int(match.group(1))
+    return None
 
 
 def _first_mapping(payload: dict[str, Any], *keys: str) -> dict[str, Any] | None:
@@ -123,3 +146,8 @@ def _dig(data: Any, *keys: str) -> Any:  # noqa: ANN401
 def _string(value: Any) -> str:  # noqa: ANN401
     """Coerce a payload field to a string, treating anything else as absent."""
     return value if isinstance(value, str) else ""
+
+
+def _integer(value: Any) -> int | None:  # noqa: ANN401
+    """Keep a payload field that is a real integer, and nothing else."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
