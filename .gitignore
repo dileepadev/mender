@@ -37,6 +37,7 @@ runs/
 *.mender-bundle/
 mender-out/
 mender-inbox/
+*.pem
 
 # Environment and secrets
 .env
