@@ -170,6 +170,7 @@ def test_the_same_run_is_never_published_twice(
 
     assert url == "https://example/pr/1"
     assert [call[2] for call in fake.calls] == ["list"]
+    assert "mender-run:owner/repo:" in fake.calls[0][-1]  # not the title, which may be reworded
     assert (tmp_path / "src" / "a.py").read_text() == "one\n"
 
 
