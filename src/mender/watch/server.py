@@ -12,7 +12,6 @@ the length of a container build is a webhook handler that times out.
 from __future__ import annotations
 
 import json
-import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,6 +25,7 @@ from mender.watch.events import (
     parse_payload,
     verify_signature,
 )
+from mender.watch.queue import Queue
 
 MAX_BODY_BYTES = 5_000_000
 
@@ -39,7 +39,13 @@ class WebhookHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Accept a webhook delivery, verify it, and record a failed run."""
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            self._reply(HTTPStatus.BAD_REQUEST, "bad content length")
+            return
         if length > MAX_BODY_BYTES:
             self._reply(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "body too large")
             return
@@ -60,9 +66,10 @@ class WebhookHandler(BaseHTTPRequestHandler):
             self._reply(HTTPStatus.OK, "ignored: not a failed run")
             return
 
-        self.inbox.mkdir(parents=True, exist_ok=True)
-        target = self.inbox / f"{int(time.time() * 1000)}-{run.short_commit}.json"
-        target.write_text(run.model_dump_json(indent=2), encoding="utf-8")
+        target = Queue(self.inbox).add(run)
+        if target is None:
+            self._reply(HTTPStatus.OK, "ignored: this failure is already recorded")
+            return
         self._reply(HTTPStatus.ACCEPTED, f"recorded {target.name}")
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002, ANN401

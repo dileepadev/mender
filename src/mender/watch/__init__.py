@@ -14,12 +14,17 @@ from mender.watch.events import (
     parse_payload,
     verify_signature,
 )
+from mender.watch.queue import Queue, QueuedRun, QueueError, Verdict
 from mender.watch.server import WebhookHandler, build_server
 
 __all__ = [
     "EVENT_HEADER",
     "SIGNATURE_HEADER",
     "SUPPORTED_EVENTS",
+    "Queue",
+    "QueueError",
+    "QueuedRun",
+    "Verdict",
     "WebhookError",
     "WebhookHandler",
     "build_server",
