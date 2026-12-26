@@ -17,6 +17,7 @@ classifiers = [
   "Topic :: Software Development :: Testing",
 ]
 dependencies = [
+  "packaging>=24.0",
   "pydantic>=2.9",
   "pyyaml>=6.0",
   "typer>=0.15",
@@ -26,6 +27,9 @@ dependencies = [
 # The model-backed diagnosis agent. Optional: every deterministic path through
 # the repair loop, and the whole test suite, runs without it.
 agent = ["anthropic>=0.40"]
+
+# Sends each repair to Langfuse as a trace. Optional, and off unless asked for.
+tracing = ["langfuse>=5.0"]
 
 [project.urls]
 Homepage = "https://github.com/dileepadev/mender"
@@ -41,7 +45,11 @@ dev = [
   # Installed for development so the optional agent layer is type-checked and
   # importable in CI. It stays an optional extra at runtime.
   "anthropic>=0.40",
+  "langfuse>=5.0",
   "mypy>=1.13",
+  # The dependency-drift eval case installs from a local folder with pip, which
+  # a uv environment does not include.
+  "pip>=24.0",
   "pytest>=8.3",
   "pytest-cov>=6.0",
   "ruff>=0.8",
