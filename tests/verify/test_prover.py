@@ -287,3 +287,116 @@ def test_only_the_regression_test_is_present_when_checking_it_fails_first(
     )
 
     assert seen[0] == BROKEN
+
+
+# --- The repository's other checks -------------------------------------------
+
+
+def test_trading_one_red_check_for_another_is_not_a_fix(
+    workspace: Path, config: MenderConfig
+) -> None:
+    patch = fix_patch(workspace, with_regression=False)
+    source = workspace / "src" / "pkg" / "money.py"
+    runner = FakeRunner(
+        lambda command, _: result(
+            command, exit_code=int(command == "run-types" and source.read_text() == FIXED)
+        )
+    )
+
+    proof = Prover(runner, config).prove(
+        workspace,
+        patch,
+        failing_command="run-lint",
+        baseline_suite=result("run-tests"),
+        other_checks={"run-types": result("run-types")},
+    )
+
+    assert not proof.proven
+    assert "`run-types` passed before the patch" in check(proof, NOTHING_ELSE_BROKE).detail
+    assert [broken.command for broken in proof.broken_checks] == ["run-types"]
+
+
+def test_a_check_that_was_already_red_is_not_held_against_the_patch(
+    workspace: Path, config: MenderConfig
+) -> None:
+    patch = fix_patch(workspace, with_regression=False)
+    runner = FakeRunner(lambda command, _: result(command, exit_code=int(command == "run-types")))
+
+    proof = Prover(runner, config).prove(
+        workspace,
+        patch,
+        failing_command="run-lint",
+        baseline_suite=result("run-tests"),
+        other_checks={"run-types": result("run-types", exit_code=1)},
+    )
+
+    assert proof.proven
+    assert "run-types" not in runner.calls
+
+
+# --- Patches that change what is installed -----------------------------------
+
+
+def pin_patch(workspace: Path) -> Patch:
+    """A patch that changes one pin."""
+    (workspace / "requirements.txt").write_text("a==1\n", encoding="utf-8")
+    return Patch(edits=[edit("requirements.txt", "a==1\n", "a==2\n")])
+
+
+def test_dependencies_are_installed_again_before_a_pin_is_judged(
+    workspace: Path, config: MenderConfig
+) -> None:
+    config.sandbox.setup_command = "install"
+    seen: list[tuple[str, str]] = []
+
+    def handle(command: str, _: Path) -> CommandResult:
+        seen.append((command, (workspace / "requirements.txt").read_text()))
+        return result(command)
+
+    proof = Prover(FakeRunner(handle), config).prove(
+        workspace,
+        pin_patch(workspace),
+        failing_command="install",
+        baseline_suite=result("run-tests"),
+    )
+
+    assert proof.proven
+    assert seen == [("install", "a==2\n"), ("run-tests", "a==2\n")]
+
+
+def test_a_failed_attempt_puts_the_old_dependencies_back(
+    workspace: Path, config: MenderConfig
+) -> None:
+    config.sandbox.setup_command = "install"
+    seen: list[tuple[str, str]] = []
+
+    def handle(command: str, _: Path) -> CommandResult:
+        seen.append((command, (workspace / "requirements.txt").read_text()))
+        return result(command, exit_code=1)
+
+    proof = Prover(FakeRunner(handle), config).prove(
+        workspace,
+        pin_patch(workspace),
+        failing_command="install",
+        baseline_suite=result("run-tests"),
+    )
+
+    assert not proof.proven
+    assert seen[-1] == ("install", "a==1\n")
+
+
+def test_dependencies_are_left_alone_by_a_patch_that_does_not_touch_them(
+    workspace: Path, config: MenderConfig
+) -> None:
+    config.sandbox.setup_command = "install"
+    runner = source_aware_runner(workspace)
+
+    Prover(runner, config).prove(
+        workspace,
+        fix_patch(workspace),
+        failing_command="run-tests",
+        baseline_suite=result("run-tests", exit_code=1),
+        regression=REGRESSION,
+    )
+
+    assert "install" not in runner.calls
