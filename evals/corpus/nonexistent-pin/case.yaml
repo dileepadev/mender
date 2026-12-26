@@ -1,0 +1,8 @@
+name: nonexistent-pin
+description: >-
+  A dependency is pinned to a release that was withdrawn, so nothing installs. The
+  next release in the same minor series is the smallest change that could work, and
+  installing it and running the suite is what shows that it does.
+failure_class: dependency_drift
+expect: shipped
+commit: dddd000

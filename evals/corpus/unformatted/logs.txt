@@ -1,0 +1,18 @@
+Run ruff format --check .
+unformatted: File would be reformatted
+  --> app/tax.py:5:10
+   |
+4  |
+   - RATES = { 'standard':20,'reduced':5 }
+5  + RATES = {"standard": 20, "reduced": 5}
+6  |
+7  |
+   - def tax(cents: int,rate: str='standard') -> int:
+8  + def tax(cents: int, rate: str = "standard") -> int:
+9  |     """Tax due on an amount, rounded down."""
+   -     return cents*RATES[ rate ]//100
+10 +     return cents * RATES[rate] // 100
+   |
+
+1 file would be reformatted, 3 files already formatted
+Error: Process completed with exit code 1.

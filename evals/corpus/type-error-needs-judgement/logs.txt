@@ -1,0 +1,5 @@
+Run python -m mypy --strict app
+app/stock.py:9: error: Incompatible return value type (got "None", expected "int")  [return-value]
+app/stock.py:13: error: Function is missing a return type annotation  [no-untyped-def]
+Found 2 errors in 1 file (checked 2 source files)
+Error: Process completed with exit code 1.

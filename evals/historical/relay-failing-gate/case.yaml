@@ -1,0 +1,13 @@
+name: relay-failing-gate
+description: 'dileepadev/relay-support-agents, job ''Lint, types and tests'': E       AssertionError:
+  assert False'
+failure_class: assertion
+expect: reported
+source:
+  repository: dileepadev/relay-support-agents
+  commit: 20bca9cb9fda5dfb7a2d9f684d14bf82a1021c88
+  run_url: https://github.com/dileepadev/relay-support-agents/actions/runs/51718608044
+  last_green_commit: 36c789521f93c2a567b02da6a03fdf8d7b7bae16
+  fix_files: []
+notes: A branch made to show that a quality gate stops a bad change. Turning it green would
+  have been the wrong thing to do.

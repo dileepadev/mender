@@ -1,0 +1,8 @@
+name: incompatible-update
+description: >-
+  Nothing in the repository changed. An unpinned dependency released a new major
+  version without the function this code imports. The lockfile still records the
+  version that worked, so that is the pin proposed.
+failure_class: import_error
+expect: shipped
+commit: eeee111

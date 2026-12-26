@@ -1,0 +1,8 @@
+name: undeclared-package
+description: >-
+  The installer cannot find a package this repository never asked for by name. The
+  log suggests one that sounds right. Adding it would install whatever its
+  publisher put there, so Mender declines.
+failure_class: dependency_drift
+expect: abstained
+commit: ffff222

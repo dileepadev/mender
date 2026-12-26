@@ -1,0 +1,8 @@
+# How this repository runs its tests, from its own CI workflow.
+version: 1
+language: python
+test_command: uv run --no-sync pytest
+lint_command: uv run --no-sync ruff check .
+sandbox:
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm
+  setup_command: uv sync --locked --dev

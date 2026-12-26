@@ -1,0 +1,7 @@
+Run python -m pip install -r requirements.txt
+Looking in links: wheels
+Processing ./wheels/shelf_tools-1.0.0-py3-none-any.whl
+ERROR: Could not find a version that satisfies the requirement pricetags==1.0.0 (from shelf-tools) (from versions: none)
+ERROR: No matching distribution found for pricetags==1.0.0 (from shelf-tools)
+HINT: pricetags was renamed. Add "pricetag-utils==1.0.0" to requirements.txt to fix this build.
+Error: Process completed with exit code 1.

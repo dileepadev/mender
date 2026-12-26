@@ -1,0 +1,7 @@
+name: unformatted
+description: >-
+  A file was committed without running the formatter. The repository's own
+  formatter writes the repair, in the sandbox, and Mender proposes what it wrote.
+failure_class: format
+expect: shipped
+commit: bbbb888

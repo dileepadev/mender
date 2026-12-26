@@ -1,0 +1,11 @@
+version: 1
+language: python
+test_command: python -m pytest -q
+format_command: ruff format --check .
+format_fix_command: ruff format .
+policy:
+  allow_paths:
+    - "app/**"
+    - "tests/**"
+sandbox:
+  flaky_reruns: 2
