@@ -112,7 +112,7 @@ On 26 December 2026 the classifier read the public logs of 498 failed jobs, from
 - [`PrefectHQ/fastmcp`](https://github.com/PrefectHQ/fastmcp/actions/runs/49248124274) and [again](https://github.com/PrefectHQ/fastmcp/actions/runs/48598110083) — a test file the formatter would lay out differently.
 - [`celery/kombu`](https://github.com/celery/kombu/actions/runs/45175913014) — a version of `urllib3` that does not exist.
 
-Mender has not been run on these three, so they are not results.
+None of these three has a result yet. Replays of the two `fastmcp` failures were started and ran out of time before they finished.
 
 Do not read the table as how often pipelines fail for each reason. The search favoured lint, format, and type-check workflows, took a few recent runs from each project, and skipped forks. Many of the unknowns are jobs that only report that another job failed. Others come from tools Mender does not read yet, such as pyright and pyrefly.
 
