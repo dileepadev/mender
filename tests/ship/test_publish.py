@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
-from tests.helpers import edit, patch_of
+from tests.helpers import commit_all, edit, git, patch_of
 
+from mender.github import GitHubClient, StaticToken
 from mender.models import FailedRun
 from mender.report import Outcome, RepairReport, Stage
 from mender.ship.evidence import Evidence
@@ -27,6 +29,13 @@ def report(outcome: Outcome = Outcome.SHIPPED) -> RepairReport:
         reason="done",
         patch=PATCH,
     )
+
+
+def checkout_of(root: Path, content: str = "one\n") -> Path:
+    """A checkout holding the file the patch changes."""
+    (root / "src").mkdir()
+    (root / "src" / "a.py").write_text(content, encoding="utf-8")
+    return root
 
 
 def test_both_publishers_satisfy_the_protocol(tmp_path: Path) -> None:
@@ -76,7 +85,7 @@ def test_a_shipped_report_branches_commits_pushes_and_opens_a_pull_request(
 ) -> None:
     fake = FakeProcess()
     monkeypatch.setattr(subprocess, "run", fake)
-    (tmp_path / "src").mkdir()
+    checkout_of(tmp_path)
 
     url = GitHubPublisher().publish(report(), EVIDENCE, workspace=tmp_path)
 
@@ -90,18 +99,18 @@ def test_the_branch_name_is_derived_from_the_title(
 ) -> None:
     fake = FakeProcess()
     monkeypatch.setattr(subprocess, "run", fake)
-    (tmp_path / "src").mkdir()
+    checkout_of(tmp_path)
 
     GitHubPublisher().publish(report(), EVIDENCE, workspace=tmp_path)
 
-    assert fake.calls[0][-1] == "mender/fix-a-thing"
+    assert fake.calls[0][-1] == "mender/fix-a-thing-a1b2c3d"
 
 
 def test_the_patch_is_written_before_it_is_committed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(subprocess, "run", FakeProcess())
-    (tmp_path / "src").mkdir()
+    checkout_of(tmp_path)
 
     GitHubPublisher().publish(report(), EVIDENCE, workspace=tmp_path)
 
@@ -137,3 +146,103 @@ def test_a_missing_binary_is_an_actionable_error(tmp_path: Path) -> None:
 
     with pytest.raises(ShipError, match="not installed"):
         publisher.publish(report(Outcome.ABSTAINED), EVIDENCE, workspace=tmp_path)
+
+
+# --- Doing it once, and as itself --------------------------------------------
+
+
+def from_a_run(outcome: Outcome = Outcome.SHIPPED, **fields: Any) -> RepairReport:
+    """A report for a run GitHub knows by number."""
+    return report(outcome).model_copy(
+        update={"run": RUN.model_copy(update={"run_id": 9, **fields})}
+    )
+
+
+@pytest.mark.parametrize("outcome", [Outcome.SHIPPED, Outcome.ABSTAINED])
+def test_the_same_run_is_never_published_twice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: Outcome
+) -> None:
+    """A worker can die after opening a pull request and before recording it."""
+    fake = FakeProcess()
+    monkeypatch.setattr(subprocess, "run", fake)
+
+    url = GitHubPublisher().publish(from_a_run(outcome), EVIDENCE, workspace=checkout_of(tmp_path))
+
+    assert url == "https://example/pr/1"
+    assert [call[2] for call in fake.calls] == ["list"]
+    assert (tmp_path / "src" / "a.py").read_text() == "one\n"
+
+
+def test_the_fix_goes_to_the_branch_that_broke(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeProcess()
+    monkeypatch.setattr(subprocess, "run", fake)
+    on_a_branch = report().model_copy(
+        update={"run": RUN.model_copy(update={"branch": "release/2"})}
+    )
+
+    GitHubPublisher().publish(on_a_branch, EVIDENCE, workspace=checkout_of(tmp_path))
+
+    created = fake.calls[-1]
+    assert created[created.index("--base") + 1] == "release/2"
+
+
+def test_a_patch_against_code_that_was_never_committed_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeProcess()
+    monkeypatch.setattr(subprocess, "run", fake)
+
+    with pytest.raises(ShipError, match="changed while the repair was running"):
+        GitHubPublisher().publish(
+            report(), EVIDENCE, workspace=checkout_of(tmp_path, "something else\n")
+        )
+
+    assert fake.calls == []
+
+
+def test_labels_are_created_the_first_time_they_are_needed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[list[str]] = []
+
+    def gh(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        known = any(call[1] == "label" for call in calls)
+        if args[1] == "issue" and not known:
+            return subprocess.CompletedProcess(
+                args, 1, "", "could not add label: 'mender' not found"
+            )
+        return subprocess.CompletedProcess(args, 0, "https://example/issues/1\n", "")
+
+    monkeypatch.setattr(subprocess, "run", gh)
+
+    url = GitHubPublisher().publish(report(Outcome.ABSTAINED), EVIDENCE, workspace=tmp_path)
+
+    assert url == "https://example/issues/1"
+    assert [call[1] for call in calls] == ["issue", "label", "issue"]
+
+
+def test_a_real_commit_is_mender_s_and_leaves_no_credential_behind(tmp_path: Path) -> None:
+    """Everything but ``gh`` is real here: git, the remote, and the push."""
+    remote, work = tmp_path / "remote.git", tmp_path / "work"
+    remote.mkdir()
+    work.mkdir()
+    git(remote, "init", "--quiet", "--bare")
+    git(work, "init", "--quiet", "--initial-branch=main")
+    git(work, "remote", "add", "origin", str(remote))
+    checkout_of(work)
+    commit_all(work)
+    gh = tmp_path / "gh"
+    gh.write_text("#!/bin/sh\necho https://example/pr/1\n", encoding="utf-8")
+    gh.chmod(0o755)
+
+    GitHubPublisher(client=GitHubClient(StaticToken("minted")), gh_binary=str(gh)).publish(
+        report(), EVIDENCE, workspace=work
+    )
+
+    pushed = git(remote, "log", "-1", "--format=%an <%ae>|%cn|%s", "mender/fix-a-thing-a1b2c3d")
+    assert pushed == "Mender <mender@bot.invalid>|Mender|fix(mender): a thing"
+    assert git(remote, "show", "mender/fix-a-thing-a1b2c3d:src/a.py") == "two"
+    assert "minted" not in (work / ".git" / "config").read_text()

@@ -12,12 +12,20 @@ and exactly which check refused to hold is worth reading.
 
 from __future__ import annotations
 
+import html
+import re
+
 from pydantic import BaseModel, ConfigDict
 
+from mender.models import FailedRun
+from mender.redaction import redact
 from mender.report import Outcome, RepairReport
+from mender.sandbox.runner import CommandResult
 
 MAX_LOG_CHARS = 4_000
 MAX_DIFF_CHARS = 20_000
+MAX_TITLE_CHARS = 90
+MIN_TITLE_CHARS = 40
 
 
 class Evidence(BaseModel):
@@ -30,11 +38,25 @@ class Evidence(BaseModel):
     labels: list[str] = []
 
 
+def run_marker(run: FailedRun) -> str:
+    """A string that identifies one run, hidden in the body Mender publishes.
+
+    How a second attempt to publish the same run finds the first one.
+    """
+    return f"mender-run:{run.repository}:{run.run_id or run.commit}"
+
+
 def render(report: RepairReport) -> Evidence:
-    """Render the right evidence package for however the attempt ended."""
-    if report.outcome is Outcome.SHIPPED:
-        return render_pull_request(report)
-    return render_issue(report)
+    """Render the right evidence package for however the attempt ended.
+
+    Most of it quotes output from somebody's test run, and it is about to be
+    published, so anything shaped like a credential comes out here.
+    """
+    shipped = report.outcome is Outcome.SHIPPED
+    evidence = render_pull_request(report) if shipped else render_issue(report)
+    return evidence.model_copy(
+        update={"title": redact(evidence.title), "body": redact(evidence.body)}
+    )
 
 
 def render_pull_request(report: RepairReport) -> Evidence:
@@ -51,6 +73,8 @@ def render_pull_request(report: RepairReport) -> Evidence:
         f"Mender reproduced the failure at `{report.run.short_commit}`, patched it, and "
         f"proved the patch in a sandbox. A human decides whether to merge — Mender "
         f"never merges its own work.",
+        "",
+        _failing_run(report.run),
         "",
         "## Patch",
         "",
@@ -78,8 +102,8 @@ def render_pull_request(report: RepairReport) -> Evidence:
 
     lines += ["", "## Suite", ""]
     lines += [
-        f"- baseline: {_suite_line(proof.baseline_failures)}",
-        f"- after the patch: {_suite_line(proof.remaining_failures)}",
+        f"- baseline: {_suite_line(proof.baseline_failures, proof.before)}",
+        f"- after the patch: {_suite_line(proof.remaining_failures, proof.after)}",
     ]
 
     lines += _classification_section(report)
@@ -98,8 +122,7 @@ def render_issue(report: RepairReport) -> Evidence:
         "",
         f"**Why:** {report.reason}",
         "",
-        f"Failing run: `{report.run.job}` at commit `{report.run.short_commit}`"
-        + (f" — {report.run.run_url}" if report.run.run_url else ""),
+        _failing_run(report.run),
     ]
 
     if report.diagnosis is not None and report.diagnosis.root_cause:
@@ -157,6 +180,12 @@ def render_issue(report: RepairReport) -> Evidence:
 # --- Shared sections ---------------------------------------------------------
 
 
+def _failing_run(run: FailedRun) -> str:
+    """Point the reader at the run this is about."""
+    link = f" — {run.run_url}" if run.run_url else ""
+    return f"Failing run: `{run.job}` at commit `{run.short_commit}`{link}"
+
+
 def _classification_section(report: RepairReport) -> list[str]:
     """Render what the classifier concluded, and on what evidence."""
     classification = report.classification
@@ -201,6 +230,11 @@ def _logs_section(report: RepairReport) -> list[str]:
             "After — full suite with the patch applied",
             _truncate(report.proof.after.output, MAX_LOG_CHARS),
         )
+    for broken in report.proof.broken_checks if report.proof is not None else []:
+        lines += _details(
+            f"After — <code>{html.escape(broken.command)}</code>, which passed before the patch",
+            _truncate(broken.output, MAX_LOG_CHARS),
+        )
     return lines
 
 
@@ -212,6 +246,8 @@ def _footer(report: RepairReport) -> list[str]:
         "",
         f"Agent `{report.agent or 'unknown'}` · sandbox `{report.runner or 'unknown'}` · "
         f"{report.duration_seconds:.1f}s · cost ${report.cost_usd:.4f}",
+        "",
+        f"<!-- {run_marker(report.run)} -->",
     ]
 
 
@@ -219,16 +255,28 @@ def _footer(report: RepairReport) -> list[str]:
 
 
 def _title(text: str, prefix: str = "Fix") -> str:
-    """Build a one-line title from a root cause or a reason."""
+    """Build a one-line title from a root cause or a reason.
+
+    A long one ends where a clause does, or failing that where a word does.
+    """
     first = text.strip().splitlines()[0] if text.strip() else "unexplained failure"
     first = first.rstrip(".")
-    if len(first) > 90:
-        first = first[:89] + "…"
+    if len(first) > MAX_TITLE_CHARS:
+        kept = first[:MAX_TITLE_CHARS]
+        clause = max(kept.rfind(mark) for mark in (", ", "; ", ": ", " — "))
+        end = clause if clause >= MIN_TITLE_CHARS else kept.rfind(" ")
+        first = kept[: end if end >= MIN_TITLE_CHARS else MAX_TITLE_CHARS - 1].rstrip() + "…"
     return f"{prefix}: {first}"
 
 
-def _suite_line(failures: list[str]) -> str:
-    """Describe a suite result by its failing tests."""
+def _suite_line(failures: list[str], suite: CommandResult | None) -> str:
+    """Describe a suite result by its failing tests.
+
+    A suite that stopped before it got to the tests names none. Calling that "no
+    failing tests" would tell a reviewer it was fine.
+    """
+    if not failures and suite is not None and not suite.ok:
+        return f"did not get as far as naming a failing test (exit {suite.exit_code})"
     if not failures:
         return "no failing tests"
     return f"{len(failures)} failing — {', '.join(failures[:5])}" + (
@@ -237,8 +285,15 @@ def _suite_line(failures: list[str]) -> str:
 
 
 def _fence(text: str, language: str = "") -> str:
-    """Wrap text in a fenced code block."""
-    return f"```{language}\n{text.rstrip()}\n```"
+    """Wrap text in a fenced code block it cannot close from the inside.
+
+    The text is often a log, and anybody who can open a pull request can write
+    to a log. A line of backticks would end the block early and let the rest
+    render as Mender's own words.
+    """
+    longest = max((len(run) for run in re.findall(r"`{3,}", text)), default=2)
+    fence = "`" * (longest + 1)
+    return f"{fence}{language}\n{text.rstrip()}\n{fence}"
 
 
 def _details(summary: str, text: str) -> list[str]:
@@ -255,7 +310,11 @@ def _details(summary: str, text: str) -> list[str]:
 
 
 def _truncate(text: str, limit: int) -> str:
-    """Keep the tail of a long block, noting what was dropped."""
+    """Keep the tail of a long block, noting what was dropped.
+
+    Redacted first: half a private key no longer looks like one.
+    """
+    text = redact(text)
     if len(text) <= limit:
         return text or "(no output)"
     return f"[... {len(text) - limit} characters truncated ...]\n{text[-limit:]}"
