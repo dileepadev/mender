@@ -1,8 +1,9 @@
 # mender.yaml — how Mender should treat this repository.
 #
 # A repository without this file is ignored entirely. Presence of the file is
-# the opt-in. Every key below is optional except `test_command`; the values
-# shown are the defaults unless noted.
+# the opt-in, and it is read from the default branch, so a pull request cannot
+# change how Mender treats the repository it is opened against. Every key below
+# is optional except `test_command`.
 #
 # Background reading:
 #   docs/how-it-works.md        the repair loop these settings drive
@@ -10,23 +11,37 @@
 
 version: 1
 
+# The kill switch. `false` halts Mender here immediately, including work already
+# in progress. So does the label `mender:halt` on any open issue or pull request.
+enabled: true
+
 # Only Python is supported today. See TODO.md, Stage 1, for the adapter
 # interface that adds further languages.
 language: python
 
-# How to run the test suite. Required.
-test_command: uv run pytest
+# How to run the test suite. Required. `--no-sync` because `setup_command` below
+# has already installed everything, and there is no network by this point.
+test_command: uv run --no-sync pytest
 
-# Optional checks. When set, Mender can classify and repair failures from them.
-lint_command: uv run ruff check .
-type_check_command: uv run mypy
+# Optional checks. When set, Mender can repair failures from them, and a patch
+# for anything else has to leave them passing.
+lint_command: uv run --no-sync ruff check .
+type_check_command: uv run --no-sync mypy
+format_command: uv run --no-sync ruff format --check .
+
+# Rewrites files in place. Runs in the sandbox only. What it changes becomes an
+# ordinary patch, with the same policy in front of it as any other.
+format_fix_command: uv run --no-sync ruff format .
 
 # --- Sandbox --------------------------------------------------------------
 # The ephemeral container used to reproduce a failure. Destroyed after every
 # run, including on crash.
 sandbox:
-  image: python:3.12-slim
-  network: false # keep off unless dependency resolution genuinely needs it
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm # default: python:3.12-slim
+  # Installs the dependencies, once, before anything is reproduced. The only
+  # command that runs with the network on.
+  setup_command: uv sync --locked --dev
+  network: false # for everything after setup
   timeout_seconds: 600
   memory_mb: 2048
   cpus: 2.0
@@ -37,6 +52,10 @@ sandbox:
 policy:
   max_files_changed: 5
   max_lines_changed: 120
+  #
+  # Add `pyproject.toml` or `requirements.txt` to let Mender repair dependency
+  # drift. It may then change the version of a package that is already declared,
+  # and nothing else in the file. Lockfiles are never edited.
   allow_paths:
     - "src/**"
     - "tests/**"

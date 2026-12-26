@@ -20,6 +20,7 @@ New to the project itself? Read [what-is-mender.md](what-is-mender.md) first —
 | [uv](https://docs.astral.sh/uv/) | 0.5+ | Dependency and Python version management |
 | Python | 3.12+ | Running the project (uv installs it if missing) |
 | Docker | 24+ | The reproduction sandbox |
+| [gh](https://cli.github.com/) | 2.40+ | `mender run`, `work`, and `capture` |
 | Git | 2.40+ | Everything |
 
 Only `uv` and Git are needed to run the test suite: it uses the local runner
@@ -47,7 +48,7 @@ A green run means you are ready.
 
 ## The quality gate
 
-Four commands, and CI runs exactly these. Run them before opening a pull request.
+Five commands, and CI runs exactly these. Run them before opening a pull request.
 
 ```bash
 uv run ruff check .          # lint
@@ -63,10 +64,18 @@ All five in one line:
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest && uv run mender eval
 ```
 
-`mender eval` is the closest thing here to an integration test: five real
-repositories, five real reproductions, five real outcomes. A case that stops
-reaching its expected outcome fails the build. See
+`mender eval` is the closest thing here to an integration test: twelve small
+repositories, each really reproduced and taken to a real outcome. A case that
+stops reaching its expected outcome fails the build. See
 [evals/README.md](../evals/README.md).
+
+CI does not replay the real failures in `evals/historical/`, because that needs
+Docker, the network, and somebody else's code. Run them yourself after changing
+the classifier or anything in `github/`:
+
+```bash
+uv run mender eval --corpus evals/historical --runner docker
+```
 
 A few things worth knowing about the configuration:
 
@@ -94,8 +103,13 @@ mender/
 │   ├── models.py           # the values each stage hands the next
 │   ├── repair.py           # the loop, and every exit from it
 │   ├── report.py           # the record of one trip through the loop
-│   ├── evals.py            # the corpus harness
-│   ├── watch/              # CI webhook and run ingestion
+│   ├── evals.py            # the corpus and replay harness
+│   ├── intake.py           # is this failure Mender's business at all?
+│   ├── worker.py           # works through the queue, one run at a time
+│   ├── dependencies.py     # reads manifests and lockfiles
+│   ├── tracing.py          # optional tracing to Langfuse
+│   ├── watch/              # CI webhook and the queue behind it
+│   ├── github/             # App tokens, logs, runs, and checkout
 │   ├── classify/           # log parsers → failure class
 │   ├── sandbox/            # containerised reproduction
 │   ├── policy/             # blast radius + the test-weakening detector
@@ -104,12 +118,14 @@ mender/
 │   ├── verify/             # the proof step
 │   └── ship/               # PR authoring with evidence
 ├── policies/               # the default policy shipped with Mender
-├── evals/corpus/           # broken repositories with known correct outcomes
+├── evals/
+│   ├── corpus/             # broken repositories with known correct outcomes
+│   └── historical/         # real failed runs, replayed at their commit
 ├── tests/                  # mirrors src/mender/
 └── docs/                   # the documentation you are reading
 ```
 
-Two dependency rules hold the safety model up, and both are worth knowing before
+Three rules hold the safety model up, and both are worth knowing before
 you move code around:
 
 - **Nothing executes outside a `Runner`.** The proof step holds a runner, not a
@@ -118,6 +134,8 @@ you move code around:
 - **`policy/` does not import `diagnose/`, and never sees a log.** That is what
   makes the guardrails independent of whatever the agent was persuaded to
   attempt.
+- **Git never runs in a directory a sandbox can write to.** `checkout` makes two
+  copies. The sandbox gets one, and diffs and pushes happen in the other.
 
 Where a stage's implementation is complete and what is still missing is tracked
 phase by phase in [TODO.md](../TODO.md).
@@ -126,7 +144,7 @@ phase by phase in [TODO.md](../TODO.md).
 
 1. **Branch** using the [branch naming guidelines](../BRANCH_NAMING_GUIDELINES.md) — `feat/x`, `fix/x`, `docs/x`, and so on. Never commit to `main` or `dev` directly.
 2. **Write the test first** where practical. This project's entire thesis is that a fix without a test proving it is not a fix.
-3. **Run the quality gate.** All four commands.
+3. **Run the quality gate.** All five commands.
 4. **Commit** using the [commit message guidelines](../COMMIT_MESSAGE_GUIDELINES.md) — `feat(sandbox): Add container teardown (refs #12)`.
 5. **Open a pull request** following the [pull request guidelines](../PULL_REQUEST_GUIDELINES.md).
 
@@ -145,11 +163,11 @@ glob through its own configuration.
 
 ## Where to contribute
 
-The highest-value contributions right now are **eval cases** — small,
-deliberately broken repositories that reproduce one specific failure class,
-paired with the outcome Mender should reach. Everything is measured against
-them, so the corpus is the bottleneck. Cases where the right answer is to
-decline are as valuable as cases where the right answer is a fix.
+The highest-value contributions right now are **real failures** of a class Mender
+repairs: a public run that went red over a lint error, a type error, a broken
+import, or a dependency, and the commit that fixed it. The hand-built corpus
+covers every class with a deterministic repair. The historical one has no
+repairable failure at all, and that is the biggest gap in the numbers.
 
 See [evals/README.md](../evals/README.md) for the case format, and
 [TODO.md](../TODO.md) for what is still missing elsewhere.

@@ -13,6 +13,7 @@ The engine that enforces it lives in [`src/mender/policy/`](../src/mender/policy
 | `engine.py` | Evaluates a finished patch and returns an approval or the specific rules it broke |
 | `weakening.py` | The test-weakening detector, working on the AST |
 | `globs.py` | Path matching where `*` never crosses a directory separator |
+| `manifests.py` | What a patch may do to a dependency manifest: change a version, nothing else |
 | `rules.py` | The rule identifiers every rejection is reported under |
 
 ## What is not here, deliberately
@@ -36,6 +37,7 @@ The guardrail the whole project is designed around. It rejects a patch that:
 - widens a numeric tolerance, or lowers an `assertAlmostEqual` precision
 - drops cases from a `parametrize` list
 - lowers or removes a coverage threshold
+- adds a `# type: ignore` or `# noqa` comment, in any Python file
 
 It works on the abstract syntax tree, not the text. A regular expression looking
 for the word `skip` is trivially avoided; comparing the structure of the
@@ -49,6 +51,19 @@ repair logic bugs, so it never has a legitimate reason to change what a test
 expects.
 
 Adding tests, and adding assertions to existing tests, is always allowed.
+
+## Dependency manifests
+
+Repairing dependency drift means letting an agent edit the file that decides what
+code gets downloaded and run. A log can carry the name of a package an attacker
+controls, so that permission is cut down to the part the repair needs.
+
+No manifest is editable by default. A repository opts in by adding
+`pyproject.toml` or its requirements file to `allow_paths`. A patch may then
+change the version constraint of a package that is already declared. It may not
+add or remove one, point at a different index or URL, or touch any other setting
+in the same file. Lockfiles are read, and never edited, whatever `allow_paths`
+says.
 
 ## The adversarial suite
 

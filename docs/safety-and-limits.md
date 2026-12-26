@@ -70,6 +70,7 @@ A dedicated detector inspects every patch and rejects it if it:
 - Relaxes an assertion to something weaker
 - Widens a numeric tolerance
 - Lowers a coverage threshold
+- Silences a check with a new `# type: ignore` or `# noqa`
 
 This works at the **AST level** — meaning it parses the code into a structured tree and compares meaning, not text. A regex looking for the word `skip` is trivially avoided. Comparing the actual structure of the assertions before and after is not.
 
@@ -94,6 +95,9 @@ The never-touch list is the important half:
 - **Secrets and credentials** — never read, never written
 - **Database migrations** — hard to reverse safely
 - **The policy file itself** — Mender cannot widen its own limits
+- **Lockfiles** — read for evidence, never edited
+
+Dependency manifests get a rule of their own. A repository can opt in to having them repaired, and even then a patch may only change the version of a package that is already declared. It cannot add a package, whatever the log says is missing. See [policies/README.md](../policies/README.md#dependency-manifests).
 
 Every rejection is logged with the specific rule that was broken, so a human can see exactly what was attempted and why it was stopped.
 
@@ -101,12 +105,12 @@ Every rejection is logged with the specific rule that was broken, so a human can
 
 All code execution happens inside an ephemeral container:
 
-- **No network by default.** Nothing exfiltrates, nothing phones home, nothing pulls in surprise dependencies mid-run.
+- **No network by default.** Nothing exfiltrates, nothing phones home, nothing pulls in surprise dependencies mid-run. The exception is `setup_command`, which installs the dependencies before anything is reproduced. It is read from the repository's default branch, so a pull request cannot choose it, though the packages it installs are the ones the failing commit declares.
 - **Hard timeouts.** An infinite loop dies on schedule.
 - **Resource caps.** Memory and CPU are bounded.
 - **Guaranteed teardown.** No container, volume, or temporary directory survives a run — including when the run crashes.
 
-The code being tested is, from Mender's perspective, untrusted. It is treated that way.
+The code being tested is, from Mender's perspective, untrusted. It is treated that way. It runs on a copy of the checkout. Git works in a separate one that no container ever sees, so nothing the code does to its own files can redirect a push, and a file it swaps for a symbolic link is refused rather than followed.
 
 ### 4. Logs are untrusted input
 
@@ -130,7 +134,14 @@ Defence in depth: the injection has to defeat the agent *and* the policy engine,
 
 Mender never merges its own work. Every change arrives as a pull request with the complete evidence package — diagnosis, patch, regression test, before and after logs, which policy limits applied, and what it cost.
 
-A kill switch — a label or config flag that halts Mender on a repository immediately, no deploy required — is designed but not yet built. It is tracked in [TODO.md](../TODO.md).
+It also asks for very little. As a GitHub App, each token covers one repository and five permissions, and none of them can edit a workflow file. See [github-app.md](github-app.md).
+
+There is a kill switch, with two handles. Either one halts Mender on a repository immediately, with no deploy:
+
+- set `enabled: false` in `mender.yaml` on the default branch
+- put the label `mender:halt` on any open issue or pull request
+
+It is read from GitHub before anything runs, and again just before anything is published, so it stops work already in progress. If Mender cannot check the switch, it behaves as though the switch is on.
 
 ## Abstention is a feature
 
@@ -140,6 +151,8 @@ Most of Mender's design pushes toward *not acting*.
 | --- | --- |
 | Failure class unrecognised | Stop and report |
 | Failure will not reproduce | Flaky-test report, never an edit |
+| It fails in the sandbox, but not the way CI did | Report the difference; that is a different problem |
+| Several repairs are plausible | Issue with the candidates, not a PR |
 | Confidence below threshold | Issue with diagnosis, not a PR |
 | Patch violates policy | Rejected, with the rule named |
 | Regression test does not catch the bug | Abstain |
