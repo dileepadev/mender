@@ -4,7 +4,7 @@
 
 Mender watches your pipeline, reproduces failures in a sandbox, diagnoses the root cause, and opens a pull request containing both the fix and the regression test that proves it. When it cannot prove a fix, it opens an issue with its diagnosis instead of guessing.
 
-> **Status: early development.** The whole loop runs end to end against a corpus of deliberately broken repositories, and the safety model below is enforced in code. What is missing is everything between a real CI system and the loop: log fetching, checkout at the failing commit, and a queue. Not yet usable against a live repository. See [TODO.md](TODO.md) for the current state, phase by phase.
+> **Status: early development.** Mender takes a failed GitHub Actions run from its URL, or from a webhook, through the whole loop, and the safety model below is enforced in code. What it has not done yet is have a pull request merged into a real repository. Until it has, run it dry, which is the default. See [TODO.md](TODO.md) for the current state and [docs/benchmark.md](docs/benchmark.md) for the numbers.
 
 ---
 
@@ -45,7 +45,9 @@ An autonomous agent editing code needs hard limits, not prompt instructions.
 
 **Blast radius is declarative.** A policy file sets maximum files touched, maximum lines changed, path allowlists, and never-touch globs — CI configuration, secrets, migrations, workflow definitions. The agent proposes; policy disposes.
 
-**Sandboxed reproduction.** Ephemeral containers, no network by default, hard timeouts, resource caps.
+**Sandboxed reproduction.** Ephemeral containers, no network by default, hard timeouts, resource caps. One command, the one that installs dependencies, runs with the network on.
+
+**A kill switch.** `enabled: false` in `mender.yaml`, or the label `mender:halt` on any open issue or pull request. It is checked before anything runs and again before anything is published.
 
 **Abstention is a feature.** A system that knows when to stop is worth more than one with a higher raw fix rate.
 
@@ -57,7 +59,7 @@ Ordered by tractability. Early releases target the top of this list.
 
 | Class | Status |
 | --- | --- |
-| Dependency drift and version breaks | Target |
+| Dependency drift and version breaks (version changes only, and only where a repository opts in) | Target |
 | Flaky tests (quarantine and report, never edit assertions) | Target |
 | Lint, format, and type errors | Target |
 | Broken imports, missing config keys | Target |
@@ -71,7 +73,7 @@ Logic bugs are deliberately excluded early. Confident wrongness on subtle bugs i
 
 ## Measurement
 
-Mender will be evaluated against a curated corpus of real historical CI failures with known fixes, and the results published — including the unflattering ones.
+Mender is measured against a corpus of failures with known correct outcomes, and the results are published in [docs/benchmark.md](docs/benchmark.md), including the unflattering ones. Most of the corpus is hand-built so far. The part taken from real CI history is small, and says so.
 
 - Repair rate by failure class
 - **False-fix rate** — patches that passed CI but were wrong on human review
@@ -95,8 +97,13 @@ mender/
 │   ├── models.py              # the values each stage hands the next
 │   ├── repair.py              # the loop, and every exit from it
 │   ├── report.py              # the record of one trip through the loop
-│   ├── evals.py               # the corpus harness
-│   ├── watch/                 # CI webhook and run ingestion
+│   ├── evals.py               # the corpus and replay harness
+│   ├── intake.py              # is this failure Mender's business at all?
+│   ├── worker.py              # works through the queue, one run at a time
+│   ├── dependencies.py        # reads manifests and lockfiles
+│   ├── tracing.py             # optional tracing to Langfuse
+│   ├── watch/                 # CI webhook and the queue behind it
+│   ├── github/                # App tokens, logs, runs, and checkout
 │   ├── classify/              # log parsers per language and framework
 │   ├── sandbox/               # containerised reproduction
 │   ├── policy/                # blast radius and the test-weakening detector
@@ -105,7 +112,9 @@ mender/
 │   ├── verify/                # the proof step
 │   └── ship/                  # PR authoring with evidence
 ├── policies/                  # the default policy shipped with Mender
-└── evals/corpus/              # historical failure corpus
+└── evals/
+    ├── corpus/                # broken repositories with known outcomes
+    └── historical/            # real failed runs, replayed at their commit
 ```
 
 Nothing in `diagnose/` can reach a repository without passing through
@@ -123,18 +132,36 @@ uv sync --dev
 mender validate                              # check a mender.yaml
 mender classify build.log                    # what kind of failure is this?
 mender reproduce build.log -w /path/to/repo  # can it be made to happen again?
-mender repair build.log -w /path/to/repo     # the whole loop
+mender repair build.log -w /path/to/repo     # the whole loop, on a checkout you have
+mender run https://github.com/OWNER/NAME/actions/runs/ID   # the whole loop, from a URL
 mender eval                                  # run the corpus and print the numbers
 ```
 
-`repair` writes its evidence package to a file by default. Add
-`--publish github` to open a real pull request or issue, and `--agent anthropic`
-to use a Claude-backed agent instead of the deterministic one — that needs the
-optional extra (`uv sync --extra agent`) and an `ANTHROPIC_API_KEY`.
+`run` reads the logs through `gh`, checks the code out at the failing commit, and
+repairs it or declines to. To try it on a repository that has no `mender.yaml`
+yet, pass one with `--config`. That works for dry runs only.
 
-The sandbox defaults to Docker and falls back to running commands directly, with
-a warning, when no daemon is available. The fallback has no container, no network
-isolation, and no resource caps. Only point it at code you would run yourself.
+To handle failures as they happen, run the receiver and the worker side by side:
+
+```bash
+mender watch   # receives webhooks and queues failed runs
+mender work    # takes them through the loop
+```
+
+[docs/github-app.md](docs/github-app.md) covers the GitHub App behind them.
+
+Every command writes its evidence package to a file by default. Add
+`--publish github` to open a real pull request or issue, and `--agent anthropic`
+to use a Claude-backed agent instead of the deterministic one. That needs the
+optional extra (`uv sync --extra agent`) and an `ANTHROPIC_API_KEY`. Add
+`--trace langfuse` to record each stage (`uv sync --extra tracing`, and the usual
+`LANGFUSE_*` variables).
+
+`run` and `work` only run fetched code in Docker, unless you pass
+`--runner local`. `repair` and `reproduce` default to Docker too, but fall back
+to running commands directly, with a warning, when no daemon is available. The
+local runner has no container, no network isolation, and no resource caps. Only
+point it at code you would run yourself.
 
 ---
 
@@ -150,9 +177,12 @@ isolation, and no resource caps. Only point it at code you would run yourself.
 - [x] Verification step and PR authoring with evidence
 - [x] Issue-instead-of-PR path when confidence is low
 - [x] Eval corpus and harness, run in CI
-- [ ] Log fetching and checkout at the failing commit
+- [x] Log fetching and checkout at the failing commit
+- [x] A queue, a kill switch, and GitHub App authentication
+- [x] Format, type-error, and dependency-drift repairs
+- [x] Replay harness for real failures, and published results
 - [ ] First Mender-authored PR merged into a real repository
-- [ ] Benchmark against a corpus of real historical failures; publish results
+- [ ] Enough real, repairable failures in the corpus for its numbers to mean something
 
 The phase-by-phase plan, with exit criteria, is in [TODO.md](TODO.md).
 

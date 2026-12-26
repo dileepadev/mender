@@ -123,4 +123,4 @@ Being clear about the boundaries is part of being trustworthy.
 - **[FAQ](faq.md)** — honest answers, including to the awkward questions
 - **[TODO](../TODO.md)** — the build plan, phase by phase
 
-> **Status: early development.** The loop and the safety model are settled. The implementation is in progress. Nothing is usable yet.
+> **Status: early development.** The whole loop works, and `mender run` takes a failed GitHub Actions run through it from a URL. It has not yet had a pull request merged into a real repository, so it writes its result to a file unless you tell it otherwise.

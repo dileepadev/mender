@@ -50,8 +50,8 @@ jobs:
       - name: Validate mender.yaml
         run: uv run mender validate --config mender.yaml
 
-      # The corpus is the integration test: five broken repositories, five real
-      # reproductions, five expected outcomes. A case that stops reaching its
+      # The corpus is the integration test: every case is a broken repository, a
+      # real reproduction, and an expected outcome. A case that stops reaching its
       # expected outcome — including one that starts shipping a fix it should
       # have declined — fails the build.
       - name: Run the eval corpus

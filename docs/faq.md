@@ -29,7 +29,7 @@ Mender is built for when nobody is watching. Nobody is present to catch a bad su
 
 Those tools bump dependency versions on a schedule. That is genuinely useful, and it is a different job.
 
-The difference shows up when the bump breaks something. Dependabot opens the PR, the tests go red, and the problem is now yours. Mender starts where that ends: it reproduces the break, works out what changed in the new version, patches the calling code, and proves the suite is green again.
+The difference shows up when the bump breaks something. Dependabot opens the PR, the tests go red, and the problem is now yours. Mender starts where that ends: it reproduces the break, looks for the version that last worked, and proves the suite is green again with it. The deterministic agent proposes a pin and nothing more. Adapting the calling code to a new version is a job for the model-backed agent.
 
 ### Does this replace developers?
 
@@ -69,7 +69,7 @@ That is called a **false fix**, and it is the most important risk in the entire 
 
 It cannot be eliminated. Tests are an incomplete description of correct behaviour, so a patch can satisfy every test and still be wrong.
 
-What Mender does instead is measure it honestly. False-fix rate will be published alongside every other metric, including when the number is unflattering. It is the figure that makes the rest believable — a repair rate quoted without a false-fix rate next to it means very little.
+What Mender does instead is measure it honestly. The false-fix rate is [published](benchmark.md) alongside every other metric, including when the number is unflattering. It is the figure that makes the rest believable — a repair rate quoted without a false-fix rate next to it means very little.
 
 ### Why publish the unflattering numbers?
 
@@ -89,9 +89,9 @@ An agent with no boundaries editing arbitrary code is a bad idea. Mender is an a
 
 ### Can I use it now?
 
-No. Mender is in early development. The loop and the safety model are settled; the implementation is in progress. Nothing is usable yet.
+You can try it. `mender run <run URL>` takes a failed GitHub Actions run through the whole loop and writes the result to a file. Nothing reaches the repository unless you add `--publish github`.
 
-Follow the repository, or check [TODO.md](../TODO.md) for current progress.
+What it has not done yet is have a pull request merged into a real repository, so treat it as early software. [TODO.md](../TODO.md) has the current state.
 
 ### What languages will it support?
 
@@ -109,15 +109,17 @@ GitHub Actions first, for the same reason. GitLab CI is the intended second, beh
 
 ### What does it cost to run?
 
-Unknown until the benchmark exists — cost per repair is one of the published metrics.
+Nothing with the default agent, which is deterministic and calls no model. For the Claude-backed agent there is no measured figure yet. Cost per repair is one of the published metrics, and [benchmark.md](benchmark.md) will carry it once that agent has been run against the corpus.
 
-There will be a hard cost ceiling per repair attempt, configurable, so a difficult failure cannot run up an open-ended bill.
+There is a cost ceiling per repair, `max_cost_usd`, so a difficult failure cannot run up an open-ended bill.
 
 ### What can it see in my repository?
 
 Only what it needs, and only in a disposable sandbox: the code at the failing commit, the CI logs, and the diff since the last green run.
 
-Secrets are on the never-touch list — never read, never written. The sandbox has no network access by default. Nothing survives the run.
+Secrets are on the never-touch list — never read, never written. Anything in a log that looks like a credential is redacted before it is used. The sandbox has no network access after the dependencies are installed. Nothing in it survives the run.
+
+Two things can leave your machine, and both are off by default: the context sent to Claude with `--agent anthropic`, and the traces sent to Langfuse with `--trace langfuse`.
 
 ### Will it work on private repositories?
 
@@ -139,9 +141,9 @@ Subtle bugs in business logic are exactly where an agent is most likely to be co
 
 ### How will I know if it actually works?
 
-Mender will be measured against a curated corpus of real historical CI failures with known human fixes, and the results published: repair rate by failure class, false-fix rate, PR acceptance rate, time from failure to PR, cost per repair, and abstention rate.
+By measuring it against failures with known correct outcomes, and publishing the results: repair rate by failure class, false-fix rate, time from failure to outcome, cost per repair, and abstention rate. [benchmark.md](benchmark.md) has them.
 
-Anecdotes are not evidence. The benchmark is [Phase 10](../TODO.md) of the plan.
+Read that page's caveats too. Most of the corpus was built by hand, and none of the real failures captured so far is of a kind Mender repairs. Until that changes, the numbers show that the loop does what it was designed to do. They do not show how often it would help you.
 
 ### Why is verification treated as the hard part?
 
@@ -153,7 +155,7 @@ The industry has plenty of systems that produce a plausible patch. What is missi
 
 Yes. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the workflow, and [TODO.md](../TODO.md) for what is planned and in what order.
 
-The project is in early phases, so the highest-value contributions right now are test fixtures — small, deliberately broken repositories that reproduce a specific failure class. Everything downstream is developed and measured against those.
+The highest-value contributions right now are real failures: a public GitHub Actions run that went red, and the commit in which somebody fixed it. `mender capture` turns the pair into a replay case. See [evals/README.md](../evals/README.md).
 
 ### Where do I start reading?
 

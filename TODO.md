@@ -26,7 +26,7 @@ them.
 - [x] Case format: `case.yaml`, a broken `repo/`, and the `logs.txt` CI produced
 - [x] Harness that copies each case out, runs the whole loop, and scores it
 - [x] Repair rate, **false-fix rate**, abstention rate, mean time, cost
-- [x] Five cases: incomplete rename, unused import, assertion, unknown signature, will-not-reproduce
+- [x] Twelve cases: six Mender should repair, six it should decline, one of them deliberately flaky
 - [x] `mender eval`, wired into CI
 
 **Exit criterion:** every downstream phase is measured against cases with known answers rather than against anecdote.
@@ -37,6 +37,8 @@ them.
 - [x] `DockerRunner`: no network, memory/CPU/PID caps, all capabilities dropped, no privilege escalation
 - [x] Guaranteed teardown — on exit, on timeout, on crash
 - [x] `LocalRunner` for development, documented for exactly what it gives up
+- [x] `setup_command`: a reproducible dependency install, the only command with network access
+- [x] A reproduction has to fail the same way CI did, not merely fail
 - [x] Reproduction, with the flaky path when a failure will not happen again
 - [x] `mender reproduce`
 
@@ -59,6 +61,8 @@ them.
 - [x] **Test-weakening detector**, at the AST level
 - [x] The adversarial suite — hand-written cheating patches, all rejected, run in CI
 - [x] Every rejection names the specific rule that was broken
+- [x] Manifests: a declared version may change; nothing may be added, removed, or redirected
+- [x] New `# type: ignore` and `# noqa` comments rejected
 - [x] `policies/default.yaml`, pinned to the code defaults by a test
 
 **Exit criterion:** the detector rejects every cheat in `tests/policy/test_weakening_adversarial.py`, and weakening it turns Mender's own pipeline red.
@@ -68,7 +72,7 @@ them.
 - [x] `DiagnosisAgent` protocol; no vendor SDK reachable from the loop
 - [x] Context assembly, including the diff since the last green run
 - [x] Untrusted log content fenced and labelled as data in every prompt
-- [x] `HeuristicAgent` — deterministic repairs for incomplete renames and unused imports
+- [x] `HeuristicAgent` — deterministic repairs for incomplete renames, unused imports, formatting, type errors with one correct answer, and dependency pins
 - [x] `AnthropicAgent` — Claude-backed, an optional extra, never needed by the test suite
 - [x] Whole-file patches, path traversal refused at the model boundary
 - [x] Retry within a cost budget, with the rejection reason fed back
@@ -80,7 +84,8 @@ them.
 - [x] The failing check passes with the patch applied
 - [x] The regression test fails without the fix and passes with it
 - [x] The full suite is compared against a pre-patch baseline; no new failures
-- [x] Abstention when any of the three does not hold
+- [x] Lint, format, and type checks that passed before the patch still pass with it
+- [x] Abstention when any of these does not hold
 
 **Exit criterion:** a fix that cannot be demonstrated does not ship.
 
@@ -110,17 +115,37 @@ them.
 
 **Exit criterion:** `mender repair` runs the whole loop and produces something a human can act on.
 
+### Phase 10 — From a real pipeline to the loop ✅
+
+- [x] Log fetching, with secrets redacted before anything else reads them
+- [x] Checkout at the failing commit; git never runs in the copy the sandbox can write to
+- [x] The diff since the last run that passed *before* the failure
+- [x] GitHub App authentication: one repository and five permissions per token, never `workflows`
+- [x] The inbox is a queue. One failure enters once, however often GitHub announces it
+- [x] Opt-in by `mender.yaml`, read from the default branch; forks and Mender's own branches skipped
+- [x] Kill switch: `enabled: false`, or the label `mender:halt`. Not being able to check counts as on
+- [x] `mender run` and `mender work`
+
+**Exit criterion:** a run URL or a webhook goes in, and a pull request, an issue, or a stated reason for doing nothing comes out.
+
+### Phase 11 — Measurement
+
+- [x] Replay harness: `mender capture` records a real failed run, `mender eval --corpus evals/historical` replays it at its commit
+- [x] Optional tracing to Langfuse: a trace per repair, a span per stage, cost per model call
+- [x] Results published in [docs/benchmark.md](docs/benchmark.md)
+- [ ] Real failures of a class Mender repairs. All three captured so far are ones it should decline
+- [ ] Results for the Claude-backed agent. Only the deterministic one has been measured
+
+**Exit criterion:** the published numbers come from failures that nobody built for the purpose.
+
 ## What is left in Stage 0
 
-- [ ] Log fetching — the webhook says a run failed; something has to retrieve its output
-- [ ] Checkout at the failing commit, rather than being handed a workspace
-- [ ] Wire the receiver's inbox into the repair loop as a queue
-- [ ] Dependency-drift repairs: read the lockfile, propose a pin, prove it
-- [ ] Type-error repairs beyond what the classifier already recognises
-- [ ] A kill switch: a label or config flag that halts Mender on a repository immediately
-- [ ] Grow the corpus from real historical failures, not just hand-built ones
+- [x] Create the GitHub App and install it on one repository — [docs/github-app.md](docs/github-app.md)
+- [x] First pull request and first issue opened by the App, on [mender-experiment](https://github.com/dileepadev/mender-experiment)
+- [ ] A webhook sent by GitHub itself taken through `mender watch` and `mender work`. A signed copy of a real one works
 - [ ] First Mender-authored pull request merged into a real repository
-- [ ] Benchmark against the corpus and publish the results, including the unflattering ones
+- [ ] The two open items in Phase 11
+- [ ] Tag `v0.1.0`
 
 ## Stage 1 — Installable
 

@@ -4,7 +4,7 @@
 
 These docs assume no prior experience with CI, testing, or AI agents. Everything is explained where it first appears.
 
-> **Status: early development.** The whole loop runs end to end against a corpus of deliberately broken repositories, and the safety model is enforced in code. What is missing is everything between a real CI system and the loop — log fetching, checkout at the failing commit, a queue — so this is not yet usable against a live repository. [TODO.md](../TODO.md) tracks the state phase by phase.
+> **Status: early development.** Mender takes a failed GitHub Actions run, from its URL or from a webhook, through the whole loop, and the safety model is enforced in code. It has not yet had a pull request merged into a real repository, so run it dry, which is the default. [TODO.md](../TODO.md) tracks the state phase by phase.
 
 ## Start here
 
@@ -17,7 +17,8 @@ These docs assume no prior experience with CI, testing, or AI agents. Everything
 | Have a specific or sceptical question | [FAQ](faq.md) |
 | Want to set up the project locally | [Development setup](development.md) |
 | Want to help build it | [TODO](../TODO.md) and [CONTRIBUTING](../CONTRIBUTING.md) |
-| Want to know how it is measured | [Eval corpus](../evals/README.md) |
+| Want to connect it to a repository | [Running Mender as a GitHub App](github-app.md) |
+| Want to know how it is measured | [Benchmark](benchmark.md) and [eval corpus](../evals/README.md) |
 
 **Reading in order?** [What is Mender?](what-is-mender.md) → [How it works](how-it-works.md) → [Safety and limits](safety-and-limits.md) → [FAQ](faq.md), with the [glossary](glossary.md) open in another tab.
 

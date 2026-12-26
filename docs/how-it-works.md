@@ -34,7 +34,9 @@ Steps **3** and **6** are the product. The rest is plumbing. Everything else in 
 
 Mender listens for a signal from your CI system saying a run failed. This arrives as a **webhook** — a message your CI provider sends automatically when something happens, rather than Mender constantly asking "anything broken yet?"
 
-The signal carries the essentials: which repository, which commit, which job failed, and where to find the logs.
+The signal carries the essentials: which repository, which commit, and which run failed. Mender writes that down in a queue and answers straight away. A separate worker picks it up, fetches the logs, and checks the code out.
+
+Before any of that, it asks whether the failure is its business. A repository with no `mender.yaml` on its default branch has not opted in. A commit from a fork is skipped, and so is anything while the [kill switch](safety-and-limits.md#5-a-human-approves-everything) is on.
 
 **Produces:** a failed run record.
 
@@ -50,11 +52,12 @@ It also produces a **confidence score**. This matters more than it sounds. If Me
 
 This is the first half of the product.
 
-Mender builds a **sandbox** — a clean, throwaway, isolated environment, with no network access, hard time limits, and capped memory and CPU. Inside it, Mender checks out the exact commit that failed, installs the exact dependencies, and runs the failing test.
+Mender builds a **sandbox** — a clean, throwaway, isolated environment, with hard time limits and capped memory and CPU. It holds the exact commit that failed. The repository's `setup_command` installs the dependencies, and then the network goes away and the failing check runs.
 
-Two outcomes matter:
+Three outcomes matter:
 
 - **The failure happens again.** Good. It is real and understood. Continue.
+- **Something else goes wrong.** The check fails, but not the way it did in CI. That is a different problem, and fixing it would prove nothing about the original. Mender reports the difference and stops.
 - **The failure does not happen again.** The test is probably **flaky** — it fails sometimes for reasons unrelated to the code. Mender re-runs it several times to measure how often, then reports it for quarantine. It does not "fix" a flaky test, because there is usually nothing there to fix, and editing the test to stop it failing would be hiding the problem.
 
 Everything downstream depends on this step. You cannot prove you fixed something you were never able to make happen on purpose.
@@ -92,12 +95,12 @@ Back in a clean sandbox, Mender confirms three things:
 
 1. **The originally failing check now passes.** The obvious one. For a test failure that is the test suite; for a lint or type failure it is the linter or the type checker, because those are the checks that were actually red.
 2. **A test genuinely catches this bug.** The regression test must fail *without* the patch and pass *with* it. A test that passes either way proves nothing.
-3. **Nothing else broke.** The full suite is compared against the pre-patch baseline. No new failures.
+3. **Nothing else broke.** The full suite is compared against the pre-patch baseline. No new failures. Lint, format, and type checks that passed before still have to pass.
 
 If any of those three does not hold, the loop stops and routes to the abstention path. Mender opens an issue containing its diagnosis rather than a pull request containing a guess.
 
 **One case has no new test, and that is correct.** When the failing check is a
-linter or a type checker, that tool *is* a check which fails on the unpatched
+linter, a type checker, or the installer, that tool *is* a check which fails on the unpatched
 code and passes on the patched code — it already does what a regression test
 would do. Mender writes no new test there and says so in the evidence package,
 naming the check that plays the role. It never skips check 2; it records what
@@ -224,11 +227,12 @@ decides whether to act at all should be inspectable on their own:
 ```bash
 mender classify build.log                    # what kind of failure is this?
 mender reproduce build.log -w /path/to/repo  # can it be made to happen again?
-mender repair build.log -w /path/to/repo     # all seven steps
+mender repair build.log -w /path/to/repo     # all seven steps, on a checkout you have
+mender run https://github.com/OWNER/NAME/actions/runs/ID   # all seven, from a URL
 ```
 
-`repair` prints its trace as it goes — one line per stage, ending in the
-outcome — and writes the evidence package to a file. Nothing reaches a
+`repair` and `run` print its trace as they go — one line per stage, ending in the
+outcome — and write the evidence package to a file. Nothing reaches a
 repository unless you add `--publish github`.
 
 ## Where the loop can stop early
@@ -237,12 +241,15 @@ Mender is designed to stop more often than it ships. Every one of these is a suc
 
 | Step | Stops when | What happens instead |
 | --- | --- | --- |
+| 1. Watch | The repository has not opted in, the commit is from a fork, or Mender is switched off | The reason is recorded locally; nothing appears on GitHub |
 | 2. Classify | The failure class is unrecognised | Report what was seen, no further action |
+| 3. Reproduce | It fails, but not the way CI did | Report the difference |
 | 3. Reproduce | The failure will not happen again | Flaky-test report and quarantine recommendation |
 | 5. Fix | The patch violates policy | Rejection, with the specific rule that was broken |
 | 5. Fix | The patch weakens a test | Hard rejection — this one is never negotiable |
 | 6. Prove | The regression test does not catch the bug | Abstain; issue with diagnosis |
 | 6. Prove | Another test broke | Abstain; issue naming the newly broken test |
+| 7. Ship | Mender was switched off in the meantime | Nothing is published |
 | Any | Confidence is below threshold | Issue with diagnosis, not a pull request |
 
 **Abstention is a feature.** The whole idea only works if the pull requests Mender does open are trustworthy — and that is only true if it declines to open the ones it cannot stand behind.
