@@ -1,0 +1,5 @@
+version: 1
+language: python
+test_command: python -m pytest
+sandbox:
+  setup_command: pip install --user -e . pytest

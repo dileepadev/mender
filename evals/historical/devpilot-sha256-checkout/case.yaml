@@ -1,0 +1,20 @@
+name: devpilot-sha256-checkout
+description: 'dileepadev/devpilot, job ''test (3.11)'': No recognised failure signature in
+  the log.'
+failure_class: unknown
+expect: reported
+source:
+  repository: dileepadev/devpilot
+  commit: 63f856964506f50f96fa7af4a87df9d0e4ca14907fffb313de5177fa6fdd6637
+  run_url: https://github.com/dileepadev/devpilot/actions/runs/49086402146
+  fix_commit: 701b12a0096db311d1012ea12414e38b323ef46ed3239e858b69bc5d4267bf37
+  fix_files:
+  - .github/dependabot.yml
+  - .github/workflows/codeql.yml
+  - .github/workflows/tests.yml
+  - CHANGELOG.md
+  - COMMIT_MESSAGE_GUIDELINES.md
+  - README.md
+  - VERSIONING.md
+notes: A repository with SHA-256 commits, which the checkout action could not fetch. No code
+  was ever run. Mender checks it out without trouble, and has nothing to repair.

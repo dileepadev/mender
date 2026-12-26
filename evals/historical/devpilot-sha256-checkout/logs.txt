@@ -1,0 +1,53 @@
+Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+Complete job name: test (3.11)
+with:
+  repository: dileepadev/devpilot
+  token: ***
+  ssh-strict: true
+  ssh-user: git
+  persist-credentials: true
+  clean: true
+  sparse-checkout-cone-mode: true
+  fetch-depth: 1
+  fetch-tags: false
+  show-progress: true
+  lfs: false
+  submodules: false
+  set-safe-directory: true
+  allow-unsafe-pr-checkout: false
+Syncing repository: dileepadev/devpilot
+Working directory is '/home/runner/work/devpilot/devpilot'
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/a7e25ac5-e383-4837-ae36-f7cd040e3fba' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+Deleting the contents of '/home/runner/work/devpilot/devpilot'
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /home/runner/work/devpilot/devpilot/.git/
+fatal: couldn't find remote ref 63f856964506f50f96fa7af4a87df9d0e4ca14907fffb313de5177fa6fdd6637
+The process '/usr/bin/git' failed with exit code 128
+Waiting 12 seconds before trying again
+fatal: couldn't find remote ref 63f856964506f50f96fa7af4a87df9d0e4ca14907fffb313de5177fa6fdd6637
+The process '/usr/bin/git' failed with exit code 128
+Waiting 12 seconds before trying again
+fatal: couldn't find remote ref 63f856964506f50f96fa7af4a87df9d0e4ca14907fffb313de5177fa6fdd6637
+The process '/usr/bin/git' failed with exit code 128
+Post job cleanup.
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/18644496-f1b2-4e2e-914b-caeec735f38f' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+http.https://github.com/.extraheader
+Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

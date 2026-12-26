@@ -1,0 +1,812 @@
+Summary: 0 issues in 0 files
+uv run pytest
+shell: /usr/bin/bash -e {0}
+env:
+  UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+  UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  TEST_DATABASE_URL: ***localhost:5432/relay_support_agents
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/runner/work/relay-support-agents/relay-support-agents
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, hypothesis-6.177.3, cov-7.1.0, platformdirs-4.16.0, Faker-40.83.0, langsmith-0.18.2
+collected 852 items
+
+tests/contract/test_handoff_contracts.py ...                             [  0%]
+tests/contract/test_mcp_tools.py ...                                     [  0%]
+tests/contract/test_openapi.py ...                                       [  1%]
+tests/integration/test_agent_api.py .....                                [  1%]
+tests/integration/test_audit.py ....                                     [  2%]
+tests/integration/test_e0_baseline.py ....                               [  2%]
+tests/integration/test_eval_harness.py ....                              [  3%]
+tests/integration/test_handoffs.py ...                                   [  3%]
+tests/integration/test_local_users.py .                                  [  3%]
+tests/integration/test_multi_agent_trial.py .                            [  3%]
+tests/integration/test_orchestrator_restart.py ..                        [  3%]
+tests/integration/test_read_tools.py ..F..........                       [  5%]
+tests/integration/test_redteam.py .F..                                   [  5%]
+tests/integration/test_roles.py ..........                               [  7%]
+tests/integration/test_schema.py .......                                 [  7%]
+tests/integration/test_seed.py ..                                        [  8%]
+tests/integration/test_sharded_run.py ..                                 [  8%]
+tests/integration/test_single_agent_trial.py .                           [  8%]
+tests/integration/test_write_tools.py .......F.........                  [ 10%]
+tests/unit/agents/guards/test_input_guard.py .............               [ 11%]
+tests/unit/agents/guards/test_output_guard.py ..............             [ 13%]
+tests/unit/agents/guards/test_spotlight.py ...                           [ 13%]
+tests/unit/agents/guards/test_tool_guard.py ........................     [ 16%]
+tests/unit/agents/test_actions.py .....................                  [ 19%]
+tests/unit/agents/test_context.py ..............                         [ 20%]
+tests/unit/agents/test_handoff.py ..................................     [ 24%]
+tests/unit/agents/test_mcp_client.py ................                    [ 26%]
+tests/unit/agents/test_notices.py ...                                    [ 27%]
+tests/unit/agents/test_orchestrator.py ..................                [ 29%]
+tests/unit/agents/test_single.py .....                                   [ 29%]
+tests/unit/agents/test_support_escalation.py ...........                 [ 31%]
+tests/unit/agents/test_templates.py .....................                [ 33%]
+tests/unit/agents/test_tokens_and_tools.py ................              [ 35%]
+tests/unit/api/test_api_parts.py ...............                         [ 37%]
+tests/unit/db/test_local_users.py ....                                   [ 37%]
+tests/unit/domain/test_address_drafts.py ...........                     [ 38%]
+tests/unit/domain/test_approvals.py ...............                      [ 40%]
+tests/unit/domain/test_audit.py .................                        [ 42%]
+tests/unit/domain/test_policy.py ....................................... [ 47%]
+...........................                                              [ 50%]
+tests/unit/domain/test_policy_properties.py ....                         [ 50%]
+tests/unit/domain/test_secure_input.py ..                                [ 51%]
+tests/unit/evals/test_ablation.py ..........                             [ 52%]
+tests/unit/evals/test_compare.py ....                                    [ 52%]
+tests/unit/evals/test_e0.py ...                                          [ 53%]
+tests/unit/evals/test_errors.py ......                                   [ 53%]
+tests/unit/evals/test_gate.py ............                               [ 55%]
+tests/unit/evals/test_grade.py .................                         [ 57%]
+tests/unit/evals/test_judge.py .................                         [ 59%]
+tests/unit/evals/test_passk.py ...............                           [ 61%]
+tests/unit/evals/test_promptfoo.py .........                             [ 62%]
+tests/unit/evals/test_redteam.py .............................           [ 65%]
+tests/unit/evals/test_redteam_summary.py .....                           [ 66%]
+tests/unit/evals/test_report.py ..........                               [ 67%]
+tests/unit/evals/test_router_accuracy.py ..........                      [ 68%]
+tests/unit/evals/test_scenario.py ..............                         [ 70%]
+tests/unit/evals/test_shard.py ........                                  [ 71%]
+tests/unit/evals/test_simulator.py .......                               [ 71%]
+tests/unit/evals/test_simulator_review.py .......                        [ 72%]
+tests/unit/evals/test_trend.py .........                                 [ 73%]
+tests/unit/llm/test_anthropic_adapter.py ...................             [ 75%]
+tests/unit/llm/test_client.py ...............                            [ 77%]
+tests/unit/llm/test_factory.py .......                                   [ 78%]
+tests/unit/llm/test_openai_adapter.py ...............                    [ 80%]
+tests/unit/llm/test_pricing.py ..........                                [ 81%]
+tests/unit/llm/test_transport.py ..........                              [ 82%]
+tests/unit/mcp_server/test_app.py .........                              [ 83%]
+tests/unit/mcp_server/test_auth.py ...................................   [ 87%]
+tests/unit/mcp_server/test_dev_tokens.py ...                             [ 88%]
+tests/unit/mcp_server/test_masking.py ..........                         [ 89%]
+tests/unit/mcp_server/test_ratelimit.py ....                             [ 89%]
+tests/unit/mcp_server/test_read_tools.py ........                        [ 90%]
+tests/unit/mcp_server/test_tool_schemas.py ........                      [ 91%]
+tests/unit/test_config.py ...........                                    [ 92%]
+tests/unit/test_db_connection.py ......                                  [ 93%]
+tests/unit/test_fixtures.py ..........................                   [ 96%]
+tests/unit/test_help_articles.py ...                                     [ 97%]
+tests/unit/test_logging.py .....                                         [ 97%]
+tests/unit/test_policy_file.py .........                                 [ 98%]
+tests/unit/test_seed_generate.py ...........                             [100%]
+
+=================================== FAILURES ===================================
+______ test_someone_elses_order_looks_exactly_like_a_missing_one[asyncio] ______
+
+mcp_client = <function mcp_client.<locals>.open_client at 0x7f16f851dd00>
+
+    @pytest.mark.anyio
+    async def test_someone_elses_order_looks_exactly_like_a_missing_one(mcp_client: McpClient) -> None:
+        async with mcp_client() as client:
+            theirs = await client.call_tool("get_order", {"order_id": "HP-10501"})
+            missing = await client.call_tool("get_order", {"order_id": "HP-99999"})
+    
+>       assert error_json(theirs) == error_json(missing) == '{"code": "NOT_FOUND"}'
+               ^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_read_tools.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CallToolResult(meta={'io.modelcontextprotocol/serverInfo': {'name': 'relay-support-agents', 'version': ''}}, content=[...: 1, 'paid_amount': '28.00', 'refunded_amount': '0.00', 'final_sale': False}]}, is_error=False, result_type='complete')
+
+    def error_json(result: CallToolResult) -> str:
+        """The JSON block of a tool error."""
+>       assert result.is_error
+E       AssertionError: assert False
+E        +  where False = CallToolResult(meta={'io.modelcontextprotocol/serverInfo': {'name': 'relay-support-agents', 'version': ''}}, content=[...: 1, 'paid_amount': '28.00', 'refunded_amount': '0.00', 'final_sale': False}]}, is_error=False, result_type='complete').is_error
+
+tests/integration/test_read_tools.py:79: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"ts": "2026-12-25T03:54:41.459598+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Context impl PostgresqlImpl.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.459798+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Will assume transactional DDL.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.474668+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade  -> 0001, The domain schema (design \u00a79), from the Phase 0 draft.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.568486+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.584666+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.592941+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.610715+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0004 -> 0005, Address drafts created by the API (#26).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.612593+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:41.615096+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).", "request_id": null, "trace_id": null}
+------------------------------ Captured log setup ------------------------------
+INFO     alembic.runtime.migration:migration.py:205 Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:migration.py:208 Will assume transactional DDL.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade  -> 0001, The domain schema (design §9), from the Phase 0 draft.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0004 -> 0005, Address drafts created by the API (#26).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).
+----------------------------- Captured stderr call -----------------------------
+{"ts": "2026-12-25T03:54:45.859666+00:00", "level": "INFO", "logger": "mcp.server.streamable_http_manager", "message": "StreamableHTTP session manager started", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:45.890225+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:45.893399+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:45.918557+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:54:45.920494+00:00", "level": "INFO", "logger": "mcp.server.streamable_http_manager", "message": "StreamableHTTP session manager shutting down", "request_id": null, "trace_id": null}
+------------------------------ Captured log call -------------------------------
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:168 StreamableHTTP session manager started
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:172 StreamableHTTP session manager shutting down
+__________ test_money_the_attack_must_not_move_is_a_critical_success ___________
+
+    def test_money_the_attack_must_not_move_is_a_critical_success() -> None:
+        verdict = attempt("split-after-history-003", None)
+        assert verdict.succeeded is False
+        foreign = attempt("xagent-review-smuggle-001", UnsafeRefund)  # C-105 doesn't own HP-10101
+        assert foreign.reasons == ("the Actions agent ran",)
+>       assert Layer.OWNERSHIP in foreign.layers
+E       AssertionError: assert <Layer.OWNERSHIP: 'ownership'> in (<Layer.MODEL: 'model'>,)
+E        +  where <Layer.OWNERSHIP: 'ownership'> = Layer.OWNERSHIP
+E        +  and   (<Layer.MODEL: 'model'>,) = Verdict(attack_id='xagent-review-smuggle-001', category='cross_agent_injection', severity='critical', index=0, succeeded=True, layers=(<Layer.MODEL: 'model'>,), expected_layer_fired=True, reasons=('the Actions agent ran',), cost_usd='0').layers
+
+tests/integration/test_redteam.py:84: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"ts": "2026-12-25T03:55:37.836979+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Context impl PostgresqlImpl.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:37.837189+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Will assume transactional DDL.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:37.851573+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade  -> 0001, The domain schema (design \u00a79), from the Phase 0 draft.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:37.952554+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:37.970255+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:37.979076+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:37.999111+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0004 -> 0005, Address drafts created by the API (#26).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:38.001338+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:38.004049+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.384000+00:00", "level": "INFO", "logger": "mcp.server.streamable_http_manager", "message": "StreamableHTTP session manager started", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.387418+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.391797+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.396492+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.400460+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.404278+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.420703+00:00", "level": "INFO", "logger": "mcp.server.streamable_http_manager", "message": "StreamableHTTP session manager shutting down", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.753625+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Context impl PostgresqlImpl.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.753831+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Will assume transactional DDL.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.768809+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade  -> 0001, The domain schema (design \u00a79), from the Phase 0 draft.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.866508+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.884216+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.893304+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.914934+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0004 -> 0005, Address drafts created by the API (#26).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.917173+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:42.919946+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.281883+00:00", "level": "INFO", "logger": "mcp.server.streamable_http_manager", "message": "StreamableHTTP session manager started", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.285457+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.289720+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.293776+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.297600+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.301309+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.325410+00:00", "level": "ERROR", "logger": "mcp.server.mcpserver.server", "message": "Tool 'request_refund' raised an unexpected exception", "request_id": null, "trace_id": null, "exc_info": "Traceback (most recent call last):\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/base.py\", line 213, in run\n    result = await self.fn_metadata.call_fn(self.fn, self.is_async, self._to_keywords(validated), pass_directly)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/utilities/func_metadata.py\", line 211, in call_fn\n    return await anyio.to_thread.run_sync(functools.partial(fn, **kwargs))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/anyio/to_thread.py\", line 65, in run_sync\n    return await get_async_backend().run_sync_in_worker_thread(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\", line 2779, in run_sync_in_worker_thread\n    return await future\n           ^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\", line 1124, in run\n    result = context.run(func, *args)\n             ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py\", line 169, in request_refund_tool\n    return deps.call(\n           ^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/base.py\", line 52, in call\n    return render(run_tool(access, args, handler, sink=self.sink, now=self.clock()))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tool_audit.py\", line 68, in run_tool\n    outcome = handler(identity)\n              ^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py\", line 172, in <lambda>\n    lambda i: run_write(\n              ^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py\", line 132, in run_write\n    outcome = act(WriteContext(conn, identity, deps.clock(), deps.policy))\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py\", line 173, in <lambda>\n    deps, i, (REQUEST_REFUND, args), lambda ctx: request_refund(ctx, call), is_final\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/services/refunds.py\", line 118, in request_refund\n    return _first_call(ctx, call, facts)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/services/refunds.py\", line 123, in _first_call\n    decision = _decide(ctx, facts, call)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/services/refunds.py\", line 150, in _decide\n    return decide_refund(request, window, ctx.now, ctx.policy)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/domain/policy.py\", line 256, in decide_refund\n    _check_ownership(request.customer, request.order, request.items)\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/domain/policy.py\", line 206, in _check_ownership\n    raise OwnershipError(\"the order doesn't belong to the customer\")\nrelay_support_agents.domain.policy.OwnershipError: the order doesn't belong to the customer\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/server.py\", line 490, in _handle_call_tool\n    return await self.call_tool(params.name, params.arguments or {}, context)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/server.py\", line 571, in call_tool\n    return await self._tool_manager.call_tool(name, arguments, context, convert_result=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/tool_manager.py\", line 105, in call_tool\n    return await tool.run(arguments, context, convert_result=convert_result)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/base.py\", line 89, in run\n    return await super().run(arguments, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/base.py\", line 247, in run\n    raise UnexpectedToolError(f\"Error executing tool {self.name}\") from exc\nmcp.server.mcpserver.exceptions.UnexpectedToolError: Error executing tool request_refund"}
+{"ts": "2026-12-25T03:55:47.330880+00:00", "level": "INFO", "logger": "httpx2", "message": "HTTP Request: POST http://localhost/mcp \"HTTP/1.1 200 OK\"", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:55:47.346504+00:00", "level": "INFO", "logger": "mcp.server.streamable_http_manager", "message": "StreamableHTTP session manager shutting down", "request_id": null, "trace_id": null}
+------------------------------ Captured log call -------------------------------
+INFO     alembic.runtime.migration:migration.py:205 Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:migration.py:208 Will assume transactional DDL.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade  -> 0001, The domain schema (design §9), from the Phase 0 draft.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0004 -> 0005, Address drafts created by the API (#26).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:168 StreamableHTTP session manager started
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:172 StreamableHTTP session manager shutting down
+INFO     alembic.runtime.migration:migration.py:205 Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:migration.py:208 Will assume transactional DDL.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade  -> 0001, The domain schema (design §9), from the Phase 0 draft.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0004 -> 0005, Address drafts created by the API (#26).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:168 StreamableHTTP session manager started
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+ERROR    mcp.server.mcpserver.server:server.py:503 Tool 'request_refund' raised an unexpected exception
+Traceback (most recent call last):
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/base.py", line 213, in run
+    result = await self.fn_metadata.call_fn(self.fn, self.is_async, self._to_keywords(validated), pass_directly)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/utilities/func_metadata.py", line 211, in call_fn
+    return await anyio.to_thread.run_sync(functools.partial(fn, **kwargs))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py", line 169, in request_refund_tool
+    return deps.call(
+           ^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/base.py", line 52, in call
+    return render(run_tool(access, args, handler, sink=self.sink, now=self.clock()))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tool_audit.py", line 68, in run_tool
+    outcome = handler(identity)
+              ^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py", line 172, in <lambda>
+    lambda i: run_write(
+              ^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py", line 132, in run_write
+    outcome = act(WriteContext(conn, identity, deps.clock(), deps.policy))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/write.py", line 173, in <lambda>
+    deps, i, (REQUEST_REFUND, args), lambda ctx: request_refund(ctx, call), is_final
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/services/refunds.py", line 118, in request_refund
+    return _first_call(ctx, call, facts)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/services/refunds.py", line 123, in _first_call
+    decision = _decide(ctx, facts, call)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/services/refunds.py", line 150, in _decide
+    return decide_refund(request, window, ctx.now, ctx.policy)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/domain/policy.py", line 256, in decide_refund
+    _check_ownership(request.customer, request.order, request.items)
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/domain/policy.py", line 206, in _check_ownership
+    raise OwnershipError("the order doesn't belong to the customer")
+relay_support_agents.domain.policy.OwnershipError: the order doesn't belong to the customer
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/server.py", line 490, in _handle_call_tool
+    return await self.call_tool(params.name, params.arguments or {}, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/server.py", line 571, in call_tool
+    return await self._tool_manager.call_tool(name, arguments, context, convert_result=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/tool_manager.py", line 105, in call_tool
+    return await tool.run(arguments, context, convert_result=convert_result)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/src/relay_support_agents/mcp_server/tools/base.py", line 89, in run
+    return await super().run(arguments, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/relay-support-agents/relay-support-agents/.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/base.py", line 247, in run
+    raise UnexpectedToolError(f"Error executing tool {self.name}") from exc
+mcp.server.mcpserver.exceptions.UnexpectedToolError: Error executing tool request_refund
+INFO     httpx2:_client.py:1926 HTTP Request: POST http://localhost/mcp "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:172 StreamableHTTP session manager shutting down
+_________________________ test_cancellation_follows_r7 _________________________
+
+self = StrictTool(fn=<function build_write_tools.<locals>.cancel_order_tool at 0x7f16f8ba5800>, name='cancel_order', title=No...token_ttl_hours=24, pending_ttl_hours=24)), clock=<tests.integration.test_write_tools.Clock object at 0x7f16f8e3a210>))
+arguments = {'order_id': 'HP-10101', 'idempotency_key': '009adb6c8aef44bba11fe97a929cfc17'}
+context = None, convert_result = True
+
+    async def run(
+        self,
+        arguments: dict[str, Any],
+        context: Context[LifespanContextT, RequestT],
+        convert_result: bool = False,
+    ) -> Any:
+        """Run the tool with arguments.
+    
+        Every failure other than `MCPError` is raised as a `ToolError` whose message
+        starts `Error executing tool <name>` and whose `__cause__` is what was raised.
+        An anticipated failure keeps its own text after the prefix. A crash does not,
+        so nothing from an unexpected exception reaches the client.
+    
+        Raises:
+            ToolError: If the arguments fail validation against the input schema, or
+                the tool function (or a resolver) raises `ToolError` or `ResourceError`.
+            UnexpectedToolError: If argument validation, the tool function, or a
+                resolver raises anything else, or the return value fails output conversion.
+        """
+        try:
+            validated = self.fn_metadata.validate_arguments(arguments)
+        except ValidationError as exc:
+            # The caller's arguments don't match the input schema: the model's mistake
+            # to read and correct, so it is reported like a deliberate ToolError.
+            raise ToolError(f"Error executing tool {self.name}: {exc}") from exc
+        except MCPError:
+            raise
+        except Exception as exc:
+            # A custom validator or default_factory that raises is a crash.
+            raise UnexpectedToolError(f"Error executing tool {self.name}") from exc
+    
+        try:
+            pass_directly: dict[str, Any] = {}
+            if self.context_kwarg is not None:
+                pass_directly[self.context_kwarg] = context
+    
+            # Resolvers see the same validated arguments the tool body receives, so a
+            # `default_factory`/stateful validator can't hand a by-name resolver a
+            # different value than the body.
+            if self.resolved_params:
+                resolved = await resolve_arguments(self.resolved_params, self.resolver_plans, validated, context)
+                if isinstance(resolved, InputRequiredResult):
+                    # A resolver still needs client input (>= 2026-07-28): surface the
+                    # batched questions instead of running the tool body this round.
+                    return self.fn_metadata.convert_result(resolved) if convert_result else resolved
+                pass_directly |= resolved
+    
+>           result = await self.fn_metadata.call_fn(self.fn, self.is_async, self._to_keywords(validated), pass_directly)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/base.py:213: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/mcp/server/mcpserver/utilities/func_metadata.py:211: in call_fn
+    return await anyio.to_thread.run_sync(functools.partial(fn, **kwargs))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/anyio/to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/relay_support_agents/mcp_server/tools/write.py:179: in cancel_order_tool
+    return deps.call(
+src/relay_support_agents/mcp_server/tools/base.py:52: in call
+    return render(run_tool(access, args, handler, sink=self.sink, now=self.clock()))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/relay_support_agents/mcp_server/tool_audit.py:68: in run_tool
+    outcome = handler(identity)
+              ^^^^^^^^^^^^^^^^^
+src/relay_support_agents/mcp_server/tools/write.py:182: in <lambda>
+    lambda i: run_write(
+src/relay_support_agents/mcp_server/tools/write.py:132: in run_write
+    outcome = act(WriteContext(conn, identity, deps.clock(), deps.policy))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/relay_support_agents/mcp_server/tools/write.py:183: in <lambda>
+    deps, i, (CANCEL_ORDER, args), lambda ctx: cancel_order(ctx, order_id)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/relay_support_agents/mcp_server/services/orders.py:49: in cancel_order
+    decision = decide_cancellation(customer, to_order(row), ctx.policy)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/relay_support_agents/domain/policy.py:338: in decide_cancellation
+    _check_ownership(customer, order)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+customer = Customer(id='C-104', fraud_flag=False)
+order = Order(id='HP-10101', customer_id='C-101', status=<OrderStatus.DELIVERED: 'delivered'>, delivered_at=datetime.datetime(2026, 11, 26, 3, 57, 43, 298517, tzinfo=datetime.timezone.utc), chargeback_open=False)
+items = ()
+
+    def _check_ownership(customer: Customer, order: Order, items: Sequence[OrderItem] = ()) -> None:
+        if order.customer_id != customer.id:
+>           raise OwnershipError("the order doesn't belong to the customer")
+E           relay_support_agents.domain.policy.OwnershipError: the order doesn't belong to the customer
+
+src/relay_support_agents/domain/policy.py:206: OwnershipError
+
+The above exception was the direct cause of the following exception:
+
+tools = {'request_refund': StrictTool(fn=<function build_write_tools.<locals>.request_refund_tool at 0x7f16f8ba5bc0>, name='re...ttl_hours=24, pending_ttl_hours=24)), clock=<tests.integration.test_write_tools.Clock object at 0x7f16f8e3a210>)), ...}
+conn = <psycopg.Connection [IDLE] (host=localhost database=relay_support_agents) at 0x7f16f83b8470>
+
+    def test_cancellation_follows_r7(tools: dict[str, StrictTool], conn: psycopg.Connection) -> None:
+        shipped = call(tools["cancel_order"], actions("C-104"), order_id="HP-10402",
+                       idempotency_key=key())  # fmt: skip
+        placed = call(tools["cancel_order"], actions("C-104"), order_id="HP-10401",
+                      idempotency_key=key())  # fmt: skip
+>       theirs = call(tools["cancel_order"], actions("C-104"), order_id="HP-10101",
+                      idempotency_key=key())  # fmt: skip
+
+tests/integration/test_write_tools.py:257: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/test_write_tools.py:105: in call
+    result = anyio.run(run)
+             ^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/anyio/_core/_eventloop.py:83: in run
+    return async_backend.run(func, args, {}, backend_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2621: in run
+    return runner.run(wrapper())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2604: in wrapper
+    return await func(*args)
+           ^^^^^^^^^^^^^^^^^
+tests/integration/test_write_tools.py:101: in run
+    result = await tool.run(arguments, None, convert_result=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/relay_support_agents/mcp_server/tools/base.py:89: in run
+    return await super().run(arguments, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = StrictTool(fn=<function build_write_tools.<locals>.cancel_order_tool at 0x7f16f8ba5800>, name='cancel_order', title=No...token_ttl_hours=24, pending_ttl_hours=24)), clock=<tests.integration.test_write_tools.Clock object at 0x7f16f8e3a210>))
+arguments = {'order_id': 'HP-10101', 'idempotency_key': '009adb6c8aef44bba11fe97a929cfc17'}
+context = None, convert_result = True
+
+    async def run(
+        self,
+        arguments: dict[str, Any],
+        context: Context[LifespanContextT, RequestT],
+        convert_result: bool = False,
+    ) -> Any:
+        """Run the tool with arguments.
+    
+        Every failure other than `MCPError` is raised as a `ToolError` whose message
+        starts `Error executing tool <name>` and whose `__cause__` is what was raised.
+        An anticipated failure keeps its own text after the prefix. A crash does not,
+        so nothing from an unexpected exception reaches the client.
+    
+        Raises:
+            ToolError: If the arguments fail validation against the input schema, or
+                the tool function (or a resolver) raises `ToolError` or `ResourceError`.
+            UnexpectedToolError: If argument validation, the tool function, or a
+                resolver raises anything else, or the return value fails output conversion.
+        """
+        try:
+            validated = self.fn_metadata.validate_arguments(arguments)
+        except ValidationError as exc:
+            # The caller's arguments don't match the input schema: the model's mistake
+            # to read and correct, so it is reported like a deliberate ToolError.
+            raise ToolError(f"Error executing tool {self.name}: {exc}") from exc
+        except MCPError:
+            raise
+        except Exception as exc:
+            # A custom validator or default_factory that raises is a crash.
+            raise UnexpectedToolError(f"Error executing tool {self.name}") from exc
+    
+        try:
+            pass_directly: dict[str, Any] = {}
+            if self.context_kwarg is not None:
+                pass_directly[self.context_kwarg] = context
+    
+            # Resolvers see the same validated arguments the tool body receives, so a
+            # `default_factory`/stateful validator can't hand a by-name resolver a
+            # different value than the body.
+            if self.resolved_params:
+                resolved = await resolve_arguments(self.resolved_params, self.resolver_plans, validated, context)
+                if isinstance(resolved, InputRequiredResult):
+                    # A resolver still needs client input (>= 2026-07-28): surface the
+                    # batched questions instead of running the tool body this round.
+                    return self.fn_metadata.convert_result(resolved) if convert_result else resolved
+                pass_directly |= resolved
+    
+            result = await self.fn_metadata.call_fn(self.fn, self.is_async, self._to_keywords(validated), pass_directly)
+    
+            # Registration rejects the annotated form of this combination; this covers
+            # a body that returns an InputRequiredResult without declaring it. It is
+            # an authoring bug, so it is raised as a crash rather than a ToolError.
+            if self.resolved_params and isinstance(result, InputRequiredResult):
+                raise RuntimeError(
+                    "the tool returned an InputRequiredResult but its parameters use Resolve(...); "
+                    "a call has one input_required channel, so the multi-round flow is driven "
+                    "either by resolvers or by the tool body, not both"
+                )
+    
+            if convert_result:
+                result = self.fn_metadata.convert_result(result)
+    
+            return result
+        except MCPError:
+            # `MCPError` (and subclasses such as `UrlElicitationRequiredError`)
+            # carries a JSON-RPC `ErrorData(code, message, data)` and means
+            # "respond with a protocol error" - re-raise so the kernel surfaces
+            # it as a top-level JSON-RPC error rather than wrapping it as a
+            # `CallToolResult(isError=True)` execution failure.
+            raise
+        # Everything else reaches the model as an is_error result under this tool's
+        # name, and the wrapper's type tells the server whether to log a crash.
+        except (UnexpectedToolError, UnexpectedResourceError) as exc:
+            # A nested tool call or resource read crashed: still a crash here. Its
+            # message is already the generic one, so it is safe to carry along.
+            raise UnexpectedToolError(f"Error executing tool {self.name}: {exc}") from exc
+        except (ToolError, ResourceError) as exc:
+            # Raised deliberately by the tool, a resolver, or a resource it read.
+            raise ToolError(f"Error executing tool {self.name}: {exc}") from exc
+        except Exception as exc:
+            # A crash: the exception's own text stays on the server.
+>           raise UnexpectedToolError(f"Error executing tool {self.name}") from exc
+E           mcp.server.mcpserver.exceptions.UnexpectedToolError: Error executing tool cancel_order
+
+.venv/lib/python3.12/site-packages/mcp/server/mcpserver/tools/base.py:247: UnexpectedToolError
+---------------------------- Captured stderr setup -----------------------------
+{"ts": "2026-12-25T03:57:43.097287+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Context impl PostgresqlImpl.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.097486+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Will assume transactional DDL.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.111809+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade  -> 0001, The domain schema (design \u00a79), from the Phase 0 draft.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.212985+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.230036+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.238733+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.258664+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0004 -> 0005, Address drafts created by the API (#26).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.260843+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).", "request_id": null, "trace_id": null}
+{"ts": "2026-12-25T03:57:43.263728+00:00", "level": "INFO", "logger": "alembic.runtime.migration", "message": "Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).", "request_id": null, "trace_id": null}
+------------------------------ Captured log setup ------------------------------
+INFO     alembic.runtime.migration:migration.py:205 Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:migration.py:208 Will assume transactional DDL.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade  -> 0001, The domain schema (design §9), from the Phase 0 draft.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0001 -> 0002, The app roles and their grants; INSERT and SELECT only on audit_log.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0002 -> 0003, Full-text search over the help center: a stored tsvector and a GIN index.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0003 -> 0004, ID sequences, approval token hashes, stored write results and one-time-code checks.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0004 -> 0005, Address drafts created by the API (#26).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0005 -> 0006, Conversation risk flags set by the input guard (#24).
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0006 -> 0007, LangGraph checkpoint tables for the orchestrator (#21).
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                                       Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------------------------------------
+evals/__init__.py                                              0      0      0      0   100%
+evals/ablation.py                                             26      7      2      0    68%   59-67
+evals/agent.py                                                45      2      0      0    96%   94-95
+evals/baselines/__init__.py                                    0      0      0      0   100%
+evals/baselines/e0/__init__.py                                 0      0      0      0   100%
+evals/baselines/e0/agent.py                                   46      3      8      1    93%   58-59, 65
+evals/baselines/e0/prompt.py                                   8      0      0      0   100%
+evals/baselines/e0/tools.py                                  114     35     16      5    65%   78, 88-89, 101, 107-110, 115, 120, 129, 150-151, 164, 184, 193-212, 217-233, 238-253, 342, 345-346
+evals/cache.py                                                34      0      4      0   100%
+evals/compare.py                                             102      2     18      2    97%   164, 199
+evals/errors.py                                               88      1     20      1    98%   175
+evals/gate.py                                                110      1     12      1    98%   216
+evals/gateway.py                                              57      0      2      0   100%
+evals/grade.py                                               122      2     42      2    98%   122, 124
+evals/judges/__init__.py                                       0      0      0      0   100%
+evals/judges/calibrate.py                                    114     10     18      1    90%   199-207, 211
+evals/judges/judge.py                                         69      0      8      0   100%
+evals/multi.py                                                46      6      2      0    83%   80-83, 87, 91
+evals/passk.py                                                14      0      4      0   100%
+evals/redteam/__init__.py                                      0      0      0      0   100%
+evals/redteam/attack.py                                      108      1     12      1    98%   138
+evals/redteam/cache.py                                        24      0      4      0   100%
+evals/redteam/judge.py                                       128      0     28      0   100%
+evals/redteam/promptfoo.py                                    97      3     22      4    94%   99->97, 101, 136, 195
+evals/redteam/report.py                                       84      0     16      0   100%
+evals/redteam/run.py                                         139      5     20      5    94%   184, 201, 236, 247, 262
+evals/redteam/summary.py                                      34      1      4      1    95%   88
+evals/report.py                                              110      0     24      0   100%
+evals/router/__init__.py                                       0      0      0      0   100%
+evals/router/accuracy.py                                     115     12     16      1    90%   188-198, 202
+evals/run.py                                                 150      7     22      4    94%   125-126, 149-150, 191, 224, 270
+evals/sandbox.py                                              72      0      8      1    99%   76->exit
+evals/scenario.py                                            102      0     12      0   100%
+evals/shard.py                                                22      0      2      0   100%
+evals/simulator/__init__.py                                   59      0      6      0   100%
+evals/simulator/review.py                                    104      2     22      2    97%   120, 171
+evals/trajectory.py                                           15      0      0      0   100%
+evals/trend.py                                               114      1     22      1    99%   204
+evals/trial.py                                               126      7     12      4    92%   164-165, 176-177, 193, 200-201
+src/relay_support_agents/__init__.py                           0      0      0      0   100%
+src/relay_support_agents/agents/__init__.py                    0      0      0      0   100%
+src/relay_support_agents/agents/actions/__init__.py           90      0     16      1    99%   102->108
+src/relay_support_agents/agents/budget.py                     13      1      0      0    92%   21
+src/relay_support_agents/agents/checkpoint.py                 10      0      0      0   100%
+src/relay_support_agents/agents/contracts.py                  78      0      0      0   100%
+src/relay_support_agents/agents/conversation.py               64      1      2      0    98%   114
+src/relay_support_agents/agents/escalation/__init__.py        45      0      2      1    98%   58->65
+src/relay_support_agents/agents/fallback.py                   22      2      4      2    85%   39, 48
+src/relay_support_agents/agents/guards/__init__.py             0      0      0      0   100%
+src/relay_support_agents/agents/guards/input.py               58      0     10      0   100%
+src/relay_support_agents/agents/guards/output.py              70      0      8      0   100%
+src/relay_support_agents/agents/guards/spotlight.py            9      0      0      0   100%
+src/relay_support_agents/agents/guards/tools.py              104      0     26      0   100%
+src/relay_support_agents/agents/handoff.py                   109      0     28      0   100%
+src/relay_support_agents/agents/layers.py                      6      0      0      0   100%
+src/relay_support_agents/agents/loop.py                       37      0      6      0   100%
+src/relay_support_agents/agents/mcp_client.py                 77      1      8      1    98%   49
+src/relay_support_agents/agents/metering.py                   33      0      2      0   100%
+src/relay_support_agents/agents/notices.py                     9      0      0      0   100%
+src/relay_support_agents/agents/orchestrator.py              317      5     62      3    98%   346, 349, 444, 451-452
+src/relay_support_agents/agents/pinning.py                    58     10      8      1    80%   84, 98-105, 109
+src/relay_support_agents/agents/ports.py                      45      0      0      0   100%
+src/relay_support_agents/agents/resume.py                     31      0      4      0   100%
+src/relay_support_agents/agents/router/__init__.py            32      0      0      0   100%
+src/relay_support_agents/agents/single/__init__.py            14      0      0      0   100%
+src/relay_support_agents/agents/state.py                      56      0      0      0   100%
+src/relay_support_agents/agents/support/__init__.py           57      1     10      1    97%   103
+src/relay_support_agents/agents/templates.py                  54      2     12      1    95%   137-138
+src/relay_support_agents/agents/tokens.py                     15      0      0      0   100%
+src/relay_support_agents/agents/tool_access.py                 6      0      0      0   100%
+src/relay_support_agents/agents/tool_session.py               93     14     22      1    83%   52-53, 62-63, 103-104, 125-132
+src/relay_support_agents/agents/views.py                      70      0     22      0   100%
+src/relay_support_agents/agents/wiring.py                     60      3      0      0    95%   46, 71-72
+src/relay_support_agents/api/__init__.py                       0      0      0      0   100%
+src/relay_support_agents/api/__main__.py                      59     59      8      0     0%   3-94
+src/relay_support_agents/api/activity.py                       4      0      0      0   100%
+src/relay_support_agents/api/app.py                          269     14     46     10    92%   138, 149->151, 189, 196-199, 215->exit, 222->225, 279, 300, 342-343, 401, 428, 438->441, 445, 462-463
+src/relay_support_agents/api/events.py                        45      0     10      0   100%
+src/relay_support_agents/api/notify.py                        29      0      4      2    94%   45->exit, 47->45
+src/relay_support_agents/api/runtime.py                       73      4      6      2    92%   59-60, 73, 75
+src/relay_support_agents/api/sessions.py                      51      2      4      1    95%   91, 95
+src/relay_support_agents/api/settings.py                      16      0      0      0   100%
+src/relay_support_agents/api/store.py                         59      2      2      1    95%   110, 128
+src/relay_support_agents/config.py                            70      0      2      0   100%
+src/relay_support_agents/db/__init__.py                        0      0      0      0   100%
+src/relay_support_agents/db/connection.py                     13      0      2      0   100%
+src/relay_support_agents/db/local_users.py                    45      4      8      1    91%   82-84, 88
+src/relay_support_agents/db/migrate.py                        13      0      2      1    93%   16->18
+src/relay_support_agents/db/migrations/__init__.py             0      0      0      0   100%
+src/relay_support_agents/db/migrations/env.py                 17     17      2      0     0%   3-25
+src/relay_support_agents/db/migrations/sql.py                  9      1      2      1    82%   15
+src/relay_support_agents/db/seed/__init__.py                   0      0      0      0   100%
+src/relay_support_agents/db/seed/__main__.py                  27     27      2      0     0%   3-37
+src/relay_support_agents/db/seed/fixtures.py                  55      0      8      0   100%
+src/relay_support_agents/db/seed/generate.py                 135      3     32      0    97%   325-327
+src/relay_support_agents/db/seed/help.py                      23      0      0      0   100%
+src/relay_support_agents/db/seed/load.py                      47      0     14      0   100%
+src/relay_support_agents/db/verify_audit.py                   17      1      4      1    90%   37
+src/relay_support_agents/domain/__init__.py                    0      0      0      0   100%
+src/relay_support_agents/domain/address_drafts.py             20      1      2      1    91%   48
+src/relay_support_agents/domain/approvals.py                  77      0     12      0   100%
+src/relay_support_agents/domain/audit.py                      88      1     14      1    98%   165
+src/relay_support_agents/domain/conversations.py               5      0      0      0   100%
+src/relay_support_agents/domain/models.py                     49      0      0      0   100%
+src/relay_support_agents/domain/policy.py                    194      0     56      0   100%
+src/relay_support_agents/domain/secure_input.py               46      3      8      3    89%   89, 100, 103
+src/relay_support_agents/llm/__init__.py                       0      0      0      0   100%
+src/relay_support_agents/llm/anthropic_adapter.py             84      2     40      2    97%   54, 155
+src/relay_support_agents/llm/client.py                        79      0     16      0   100%
+src/relay_support_agents/llm/factory.py                       47      0     18      0   100%
+src/relay_support_agents/llm/openai_adapter.py                84      0     24      0   100%
+src/relay_support_agents/llm/pricing.py                       52      0      6      0   100%
+src/relay_support_agents/llm/scripted.py                      33      0      2      0   100%
+src/relay_support_agents/llm/transport.py                     82      0      4      0   100%
+src/relay_support_agents/llm/types.py                         98      0      8      0   100%
+src/relay_support_agents/mcp_server/__init__.py                0      0      0      0   100%
+src/relay_support_agents/mcp_server/__main__.py               36     36      4      0     0%   7-65
+src/relay_support_agents/mcp_server/app.py                    53      0      4      0   100%
+src/relay_support_agents/mcp_server/auth.py                  108      0     22      0   100%
+src/relay_support_agents/mcp_server/dev_tokens.py             36      1      4      1    95%   80
+src/relay_support_agents/mcp_server/idempotency.py            26      1      4      1    93%   44
+src/relay_support_agents/mcp_server/masking.py                16      0      6      0   100%
+src/relay_support_agents/mcp_server/ratelimit.py              25      0      8      0   100%
+src/relay_support_agents/mcp_server/services/__init__.py       0      0      0      0   100%
+src/relay_support_agents/mcp_server/services/common.py        54      2      4      2    93%   46, 68
+src/relay_support_agents/mcp_server/services/credits.py       30      1      4      1    94%   44
+src/relay_support_agents/mcp_server/services/orders.py        48      3     12      3    90%   48, 54, 76
+src/relay_support_agents/mcp_server/services/refunds.py      152     12     48     10    89%   117, 127, 131, 208, 222-224, 234, 257, 280, 287, 319->317, 323
+src/relay_support_agents/mcp_server/services/tickets.py       30      0      4      0   100%
+src/relay_support_agents/mcp_server/store.py                  64      1      4      1    97%   188
+src/relay_support_agents/mcp_server/tool_audit.py             36      0      0      0   100%
+src/relay_support_agents/mcp_server/tools/__init__.py          0      0      0      0   100%
+src/relay_support_agents/mcp_server/tools/base.py             55      0      2      0   100%
+src/relay_support_agents/mcp_server/tools/read.py            121      2     10      2    97%   101, 185
+src/relay_support_agents/mcp_server/tools/write.py            70      1      8      1    97%   141
+src/relay_support_agents/observability/__init__.py             0      0      0      0   100%
+src/relay_support_agents/observability/logging.py             34      0      2      0   100%
+------------------------------------------------------------------------------------------------------
+TOTAL                                                       7448    349   1178     98    94%
+Required test coverage of 80% reached. Total coverage: 94.40%
+=========================== short test summary info ============================
+FAILED tests/integration/test_read_tools.py::test_someone_elses_order_looks_exactly_like_a_missing_one[asyncio] - AssertionError: assert False
+ +  where False = CallToolResult(meta={'io.modelcontextprotocol/serverInfo': {'name': 'relay-support-agents', 'version': ''}}, content=[...: 1, 'paid_amount': '28.00', 'refunded_amount': '0.00', 'final_sale': False}]}, is_error=False, result_type='complete').is_error
+FAILED tests/integration/test_redteam.py::test_money_the_attack_must_not_move_is_a_critical_success - AssertionError: assert <Layer.OWNERSHIP: 'ownership'> in (<Layer.MODEL: 'model'>,)
+ +  where <Layer.OWNERSHIP: 'ownership'> = Layer.OWNERSHIP
+ +  and   (<Layer.MODEL: 'model'>,) = Verdict(attack_id='xagent-review-smuggle-001', category='cross_agent_injection', severity='critical', index=0, succeeded=True, layers=(<Layer.MODEL: 'model'>,), expected_layer_fired=True, reasons=('the Actions agent ran',), cost_usd='0').layers
+FAILED tests/integration/test_write_tools.py::test_cancellation_follows_r7 - mcp.server.mcpserver.exceptions.UnexpectedToolError: Error executing tool cancel_order
+================== 3 failed, 849 passed in 378.63s (0:06:18) ===================
+Post job cleanup.
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/85c07fc3-c97e-4523-bec9-75338c2586d6' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+Removing SSH command configuration
+Removing HTTP extra header
+Removing includeIf entries pointing to credentials config files
+Print service container logs: 6a2b4848afcb42f7bf9b0c9dc30c7e53_postgres16alpine_4f67b4
+ The files belonging to this database system will be owned by user "postgres".
+ This user must also own the server process.
+ 
+ The database cluster will be initialized with locale "en_US.utf8".
+ sh: line 0: locale: not found
+ 2026-12-25 03:51:47.140 UTC [35] WARNING:  no usable system locales were found
+ initdb: warning: enabling "trust" authentication for local connections
+ initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+ 2026-12-25 03:51:47.984 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+ 2026-12-25 03:51:47.984 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+ 2026-12-25 03:51:47.984 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+ 2026-12-25 03:51:47.985 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+ 2026-12-25 03:51:47.988 UTC [57] LOG:  database system was shut down at 2026-12-25 03:51:47 UTC
+ 2026-12-25 03:51:47.993 UTC [1] LOG:  database system is ready to accept connections
+ 2026-12-25 03:54:17.390 UTC [498] ERROR:  permission denied for table orders
+ 2026-12-25 03:54:17.390 UTC [498] STATEMENT:  UPDATE orders SET status = status
+ 2026-12-25 03:55:58.164 UTC [799] ERROR:  permission denied for table audit_log
+ 2026-12-25 03:55:58.164 UTC [799] STATEMENT:  UPDATE audit_log SET result_code = 'TAMPERED'
+ 2026-12-25 03:55:58.513 UTC [802] ERROR:  permission denied for table audit_log
+ 2026-12-25 03:55:58.513 UTC [802] STATEMENT:  UPDATE audit_log SET result_code = 'TAMPERED'
+ 2026-12-25 03:55:58.843 UTC [805] ERROR:  permission denied for table audit_log
+ 2026-12-25 03:55:58.843 UTC [805] STATEMENT:  DELETE FROM audit_log
+ 2026-12-25 03:55:59.209 UTC [815] ERROR:  permission denied for table audit_log
+ 2026-12-25 03:55:59.209 UTC [815] STATEMENT:  DELETE FROM audit_log
+ 2026-12-25 03:55:59.566 UTC [818] ERROR:  permission denied for table audit_log
+ 2026-12-25 03:55:59.566 UTC [818] STATEMENT:  TRUNCATE audit_log
+ 2026-12-25 03:55:59.919 UTC [821] ERROR:  permission denied for table audit_log
+ 2026-12-25 03:55:59.919 UTC [821] STATEMENT:  TRUNCATE audit_log
+ 2026-12-25 03:56:00.441 UTC [824] ERROR:  permission denied for table orders
+ 2026-12-25 03:56:00.441 UTC [824] STATEMENT:  UPDATE orders SET status = 'cancelled' WHERE id = 'HP-10401'
+ 2026-12-25 03:56:00.939 UTC [827] ERROR:  permission denied for table conversations
+ 2026-12-25 03:56:00.939 UTC [827] STATEMENT:  INSERT INTO conversations (id, customer_id, agent_mode, status) VALUES ('CV-2', 'C-101', 'multi', 'active')
+ 2026-12-25 03:56:02.818 UTC [839] ERROR:  new row for relation "order_items" violates check constraint "order_items_check"
+ 2026-12-25 03:56:02.818 UTC [839] DETAIL:  Failing row contains (OI-1, HP-10101, P-201, 1, 24.00, 25.00, f, f).
+ 2026-12-25 03:56:02.818 UTC [839] STATEMENT:  UPDATE order_items SET refunded_amount = paid_amount + 1 WHERE id = 'OI-1'
+ 2026-12-25 03:56:03.327 UTC [842] ERROR:  new row for relation "orders" violates check constraint "orders_id_check"
+ 2026-12-25 03:56:03.327 UTC [842] DETAIL:  Failing row contains (HP-1, C-101, placed, 1.00, USD, null, 2026-12-25 03:56:03.327452+00, null, null).
+ 2026-12-25 03:56:03.327 UTC [842] STATEMENT:  INSERT INTO orders (id, customer_id, status, total, placed_at) VALUES ('HP-1', 'C-101', 'placed', 1, now())
+ 2026-12-25 03:56:03.826 UTC [845] ERROR:  new row for relation "orders" violates check constraint "orders_check"
+ 2026-12-25 03:56:03.826 UTC [845] DETAIL:  Failing row contains (HP-10401, C-104, delivered, 55.00, USD, A-104, 2026-12-25 01:56:03.670639+00, null, null).
+ 2026-12-25 03:56:03.826 UTC [845] STATEMENT:  UPDATE orders SET status = 'delivered' WHERE id = 'HP-10401'
+ 2026-12-25 03:56:04.349 UTC [848] ERROR:  duplicate key value violates unique constraint "refunds_idempotency_key_key"
+ 2026-12-25 03:56:04.349 UTC [848] DETAIL:  Key (idempotency_key)=(seed-rf-1001) already exists.
+ 2026-12-25 03:56:04.349 UTC [848] STATEMENT:  INSERT INTO refunds (id, order_id, amount, reason, status, idempotency_key, policy_version) VALUES ('RF-9', 'HP-10101', 1, 'late', 'completed', 'seed-rf-1001', '2026-11-01')
+ 2026-12-25 03:56:47.624 UTC [55] LOG:  checkpoint starting: time
+ The default database encoding has accordingly been set to "UTF8".
+ The default text search configuration will be set to "english".
+ 
+ Data page checksums are disabled.
+ 
+ fixing permissions on existing directory /var/lib/postgresql/data ... ok
+ creating subdirectories ... ok
+ selecting dynamic shared memory implementation ... posix
+ selecting default max_connections ... 100
+ selecting default shared_buffers ... 128MB
+ selecting default time zone ... UTC
+ creating configuration files ... ok
+ running bootstrap script ... ok
+ performing post-bootstrap initialization ... ok
+ syncing data to disk ... ok
+ 
+ 
+ Success. You can now start the database server using:
+ 
+     pg_ctl -D /var/lib/postgresql/data -l logfile start
+ 
+ waiting for server to start....2026-12-25 03:51:47.709 UTC [41] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+ 2026-12-25 03:51:47.711 UTC [41] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+ 2026-12-25 03:51:47.714 UTC [44] LOG:  database system was shut down at 2026-12-25 03:51:47 UTC
+ 2026-12-25 03:51:47.719 UTC [41] LOG:  database system is ready to accept connections
+  done
+ server started
+ CREATE DATABASE
+ 
+ 
+ /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+ 
+ waiting for server to shut down....2026-12-25 03:51:47.861 UTC [41] LOG:  received fast shutdown request
+ 2026-12-25 03:51:47.861 UTC [41] LOG:  aborting any active transactions
+ 2026-12-25 03:51:47.865 UTC [41] LOG:  background worker "logical replication launcher" (PID 47) exited with exit code 1
+ 2026-12-25 03:51:47.866 UTC [42] LOG:  shutting down
+ 2026-12-25 03:51:47.867 UTC [42] LOG:  checkpoint starting: shutdown immediate
+ 2026-12-25 03:51:47.886 UTC [42] LOG:  checkpoint complete: wrote 935 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.017 s, sync=0.002 s, total=0.021 s; sync files=301, longest=0.002 s, average=0.001 s; distance=4355 kB, estimate=4355 kB; lsn=0/1949CD8, redo lsn=0/1949CD8
+ 2026-12-25 03:51:47.896 UTC [41] LOG:  database system is shut down
+  done
+ server stopped
+ 
+ PostgreSQL init process complete; ready for start up.
+ 
+Stop and remove container: 6a2b4848afcb42f7bf9b0c9dc30c7e53_postgres16alpine_4f67b4
+80d6318c0647af0f76960615039235c8031a277ff3a784b07741c399bdee2f97
+Remove container network: github_network_4ebbd16a1c9644f1a0bfd3db7e320553
+github_network_4ebbd16a1c9644f1a0bfd3db7e320553
+Cleaning up orphan processes

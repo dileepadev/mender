@@ -1,0 +1,5 @@
+Run python -m pip install -r requirements.txt
+Looking in links: wheels
+ERROR: Could not find a version that satisfies the requirement pricetag==1.4.2 (from versions: 1.4.1, 1.4.3, 2.0.0)
+ERROR: No matching distribution found for pricetag==1.4.2
+Error: Process completed with exit code 1.

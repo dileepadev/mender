@@ -1,0 +1,16 @@
+Run python -m pytest -q
+==================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_label.py _____________________
+ImportError while importing test module '/home/runner/work/shop/shop/tests/test_label.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/test_label.py:3: in <module>
+    from app.label import label
+app/label.py:5: in <module>
+    from pricetag import pounds
+E   ImportError: cannot import name 'pounds' from 'pricetag' (/opt/hostedtoolcache/Python/3.12.7/x64/lib/python3.12/site-packages/pricetag.py)
+=========================== short test summary info ============================
+ERROR tests/test_label.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.10s
+Error: Process completed with exit code 2.

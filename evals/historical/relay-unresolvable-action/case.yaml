@@ -1,0 +1,14 @@
+name: relay-unresolvable-action
+description: 'dileepadev/relay-support-agents, job ''Lint, types and tests'': Unable to resolve
+  action `astral-sh/setup-uv@v10`, unable to find version `v10`'
+failure_class: infrastructure
+expect: reported
+source:
+  repository: dileepadev/relay-support-agents
+  commit: 96b90cb439527efdcef41cf5d1160eb7378a919c
+  run_url: https://github.com/dileepadev/relay-support-agents/actions/runs/51082026999
+  fix_commit: 4a6530ca7497f9ba1d69ee2e9e82294a8799336d
+  fix_files:
+  - .github/workflows/ci.yml
+notes: The workflow asked for a version of an action that does not exist. The fix was one
+  line, in a file Mender may never touch.

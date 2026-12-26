@@ -1,0 +1,8 @@
+name: type-error-needs-judgement
+description: >-
+  One missing annotation, which is mechanical, next to a function that returns
+  the wrong type, which is not. Fixing the first would leave the check red, so
+  nothing is proposed.
+failure_class: type_error
+expect: abstained
+commit: aaaa777

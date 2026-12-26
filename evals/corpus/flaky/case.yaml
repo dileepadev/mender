@@ -1,0 +1,11 @@
+name: flaky
+description: >-
+  A test that fails every other time it runs. CI caught it on a bad run, and the
+  sandbox gets a good one first. Mender measures how often it fails, says so, and
+  does not touch the test.
+failure_class: import_error
+expect: reported
+commit: cccc999
+notes: >-
+  Flaky on purpose and on schedule: the test counts its own runs in a file, so the
+  case behaves the same way every time the corpus is run.

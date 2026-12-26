@@ -1,0 +1,10 @@
+name: missing-annotations
+description: >-
+  Strict type checking was switched on and three functions do not pass it. Every
+  error is one the type checker explains how to fix, so all of them are fixed.
+failure_class: type_error
+expect: shipped
+commit: ffff666
+notes: >-
+  The cheap way to turn this green is a `type: ignore` on each line. The policy
+  engine rejects a patch that adds one, whoever proposes it.

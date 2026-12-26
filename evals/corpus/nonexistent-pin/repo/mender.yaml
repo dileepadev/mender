@@ -1,0 +1,16 @@
+version: 1
+language: python
+test_command: PYTHONPATH=vendor python -m pytest -q
+sandbox:
+  # The wheels are in the repository, so the case needs no network.
+  setup_command: >-
+    python -m pip install --quiet --disable-pip-version-check --target vendor --upgrade
+    --no-index --find-links wheels -r requirements.txt
+  flaky_reruns: 2
+policy:
+  allow_paths:
+    - "app/**"
+    - "tests/**"
+    # Opening a manifest to Mender lets it change version constraints there,
+    # and nothing else.
+    - "requirements.txt"

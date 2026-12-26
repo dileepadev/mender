@@ -1,0 +1,14 @@
+Run python -m pytest -q
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________ test_the_search_plugin_loads _________________________
+
+    def test_the_search_plugin_loads() -> None:
+>       from app.plugins import ready
+E       ImportError: cannot import name 'ready' from 'app.plugins' (/home/runner/work/shop/shop/app/plugins.py)
+
+tests/test_plugins.py:5: ImportError
+=========================== short test summary info ============================
+FAILED tests/test_plugins.py::test_the_search_plugin_loads - ImportError: cannot import name 'ready' from 'app.plugins'
+1 failed in 0.02s
+Error: Process completed with exit code 1.

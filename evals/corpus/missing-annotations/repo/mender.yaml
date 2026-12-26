@@ -1,0 +1,10 @@
+version: 1
+language: python
+test_command: python -m pytest -q
+type_check_command: python -m mypy --strict app
+policy:
+  allow_paths:
+    - "app/**"
+    - "tests/**"
+sandbox:
+  flaky_reruns: 2
