@@ -123,3 +123,16 @@ def test_the_diff_since_last_green_is_read_from_git(tmp_path: Path) -> None:
 
     assert "-one" in diff
     assert "+two" in diff
+
+
+def test_a_credential_in_the_output_never_reaches_an_agent(workspace: Path) -> None:
+    token = "ghp_" + "a1B2" * 9
+
+    request = build_request(
+        classification=classify("nothing recognisable"),
+        failing_output=f"using {token}\n",
+        workspace=workspace,
+        config=MenderConfig(test_command="pytest"),
+    )
+
+    assert request.failing_output == "using [REDACTED]\n"

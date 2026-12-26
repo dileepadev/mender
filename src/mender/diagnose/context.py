@@ -14,6 +14,7 @@ from pathlib import Path
 from mender.classify import Classification
 from mender.config import MenderConfig
 from mender.diagnose.agent import DiagnosisRequest
+from mender.redaction import redact
 
 MAX_CONTEXT_FILES = 12
 MAX_FILE_CHARS = 20_000
@@ -98,6 +99,8 @@ def build_request(
     commit: str = "",
     last_green_commit: str | None = None,
     extra_paths: list[str] | None = None,
+    source: Path | None = None,
+    formatted: dict[str, str] | None = None,
 ) -> DiagnosisRequest:
     """Assemble the diagnosis packet for one reproduced failure.
 
@@ -109,6 +112,9 @@ def build_request(
         commit: The failing commit, used for the diff since last green.
         last_green_commit: The last commit whose pipeline passed, if known.
         extra_paths: Files to include regardless of what the output mentions.
+        source: A checkout no sandbox has written to, for running git in.
+            Defaults to the workspace.
+        formatted: What the repository's formatter would write, by path.
 
     Returns:
         The request an agent receives, with output and file content capped.
@@ -124,11 +130,12 @@ def build_request(
 
     return DiagnosisRequest(
         classification=classification,
-        failing_output=tail(failing_output, MAX_OUTPUT_CHARS),
+        failing_output=tail(redact(failing_output), MAX_OUTPUT_CHARS),
         workspace=workspace,
         test_command=config.test_command,
-        diff_since_last_green=diff_since_last_green(workspace, commit, last_green_commit),
+        diff_since_last_green=diff_since_last_green(source or workspace, commit, last_green_commit),
         file_context=context,
+        formatted=formatted or {},
         allow_paths=list(config.policy.allow_paths),
         never_touch=list(config.policy.never_touch),
         max_files_changed=config.policy.max_files_changed,
