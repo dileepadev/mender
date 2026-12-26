@@ -19,6 +19,7 @@ from mender.config import ConfigError, PolicyConfig
 from mender.models import Patch
 from mender.policy import rules
 from mender.policy.globs import matches_any
+from mender.policy.manifests import check_manifest
 from mender.policy.rules import Violation
 from mender.policy.weakening import detect_weakening
 
@@ -140,6 +141,7 @@ class PolicyEngine:
 
         for edit in edits:
             violations += detect_weakening(edit)
+            violations += check_manifest(edit)
 
         return PolicyDecision(
             approved=not violations,
