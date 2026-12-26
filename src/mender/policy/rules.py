@@ -15,6 +15,12 @@ PATH_ALLOWLIST = "path-allowlist"
 MAX_FILES_CHANGED = "max-files-changed"
 MAX_LINES_CHANGED = "max-lines-changed"
 
+# --- Dependency manifests ---------------------------------------------------
+DEPENDENCY_ADDED = "dependency-added"
+DEPENDENCY_REMOVED = "dependency-removed"
+MANIFEST_SCOPE = "manifest-scope"
+LOCKFILE_EDITED = "lockfile-edited"
+
 # --- Test weakening ---------------------------------------------------------
 TEST_DELETED = "test-deleted"
 TEST_SKIPPED = "test-skipped"
@@ -25,6 +31,7 @@ ASSERTION_MODIFIED = "assertion-modified"
 TOLERANCE_WIDENED = "tolerance-widened"
 PARAMETRIZE_REDUCED = "parametrize-reduced"
 COVERAGE_THRESHOLD_LOWERED = "coverage-threshold-lowered"
+CHECK_SUPPRESSED = "check-suppressed"
 
 WEAKENING_RULES: frozenset[str] = frozenset(
     {
@@ -37,9 +44,10 @@ WEAKENING_RULES: frozenset[str] = frozenset(
         TOLERANCE_WIDENED,
         PARAMETRIZE_REDUCED,
         COVERAGE_THRESHOLD_LOWERED,
+        CHECK_SUPPRESSED,
     }
 )
-"""The rules that exist to stop a patch making a test easier to pass.
+"""The rules that exist to stop a patch making a check easier to pass.
 
 These are the non-negotiable ones. A blast-radius violation means a patch was
 too big; one of these means it was dishonest.

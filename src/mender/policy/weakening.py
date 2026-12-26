@@ -24,7 +24,10 @@ from __future__ import annotations
 import ast
 import copy
 import difflib
+import io
 import re
+import tokenize
+from collections import Counter
 
 from mender.models import FileEdit
 from mender.policy import rules
@@ -50,6 +53,12 @@ COVERAGE_CONFIG_PATTERNS: tuple[str, ...] = (
 )
 
 _SKIP_MARKERS = ("skip", "skipif", "xfail")
+_SUPPRESSION = re.compile(
+    r"#\s*(?P<kind>type:\s*ignore|pyright:\s*ignore|(?:ruff:\s*|flake8:\s*)?noqa"
+    r"|pragma:\s*no\s*cover|pylint:\s*disable|mypy:\s*[\w-]+|fmt:\s*(?:off|skip)"
+    r"|yapf:\s*disable|isort:\s*skip)(?P<codes>\s*[\[:=]\s*[\w, -]+)?",
+    re.IGNORECASE,
+)
 _COVERAGE_THRESHOLD = re.compile(r"(?:--cov-fail-under[= ]|fail[-_]under\s*[=:]\s*)(\d+(?:\.\d+)?)")
 
 # Comparison operators ranked by how much they actually pin down. A patch that
@@ -78,6 +87,7 @@ def detect_weakening(edit: FileEdit) -> list[Violation]:
     """
     violations: list[Violation] = []
     violations += _detect_coverage_threshold(edit)
+    violations += _detect_suppressions(edit)
 
     if not is_test_file(edit.path):
         return violations
@@ -456,6 +466,58 @@ def _number(node: ast.expr) -> float | None:
         inner = _number(node.operand)
         return None if inner is None else -inner
     return None
+
+
+# --- Silenced checks ---------------------------------------------------------
+
+
+def _detect_suppressions(edit: FileEdit) -> list[Violation]:
+    """Flag a comment that tells a checker to look the other way.
+
+    ``# type: ignore`` is to a type checker what ``skip`` is to a test: the
+    pipeline goes green and the problem is still there. A patch may remove one
+    or narrow one. It may never add one, or drop the codes that limited it.
+    """
+    if edit.after is None or not edit.path.endswith((".py", ".pyi")):
+        return []
+    before = _suppressions(edit.before or "")
+    after = _suppressions(edit.after)
+    violations: list[Violation] = []
+    for kind in sorted({kind for kind, _ in after}):
+        total_before = sum(count for (name, _), count in before.items() if name == kind)
+        total_after = sum(count for (name, _), count in after.items() if name == kind)
+        if total_after > total_before:
+            detail = f"The patch adds a `# {kind}` comment, which silences a check."
+        elif after[kind, False] > before[kind, False]:
+            detail = f"The patch broadens a `# {kind}` comment to silence every rule."
+        else:
+            continue
+        violations.append(Violation(rule=rules.CHECK_SUPPRESSED, detail=detail, path=edit.path))
+    return violations
+
+
+def _suppressions(source: str) -> Counter[tuple[str, bool]]:
+    """Count suppression comments by kind, and by whether they name a rule."""
+    found: Counter[tuple[str, bool]] = Counter()
+    for comment in _comments(source):
+        for match in _SUPPRESSION.finditer(comment):
+            kind = re.sub(r"\s+", " ", re.sub(r":\s*", ": ", match["kind"].lower()))
+            found[kind, match["codes"] is not None] += 1
+    return found
+
+
+def _comments(source: str) -> list[str]:
+    """Every comment in a Python file, and nothing that only looks like one."""
+    try:
+        return [
+            token.string
+            for token in tokenize.generate_tokens(io.StringIO(source).readline)
+            if token.type == tokenize.COMMENT
+        ]
+    except (tokenize.TokenError, SyntaxError):
+        # Not tokenisable, so strings cannot be told from comments. Erring
+        # towards seeing a suppression is the safe direction.
+        return [line for line in source.splitlines() if "#" in line]
 
 
 # --- Module and configuration level ------------------------------------------
