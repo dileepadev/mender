@@ -120,7 +120,7 @@ Do not read the table as how often pipelines fail for each reason. The search fa
 
 - **Real, repairable failures.** There are none in the corpus yet. This is the biggest gap. [A wider look](#a-wider-look) names three candidates.
 - **The Claude-backed agent.** Every figure above is for the deterministic one, which calls no model and costs nothing.
-- **Pull request acceptance.** Mender has opened [one pull request](https://github.com/dileepadev/mender-experiment/pull/2), on a repository built for it to work on.
+- **Pull request acceptance.** Mender has opened [one pull request](https://github.com/dileepadev/mender-experiment/pull/2). It was merged, and CI passes on the branch it repaired. One is not a rate, and that repository was built for Mender to work on.
 - **False fixes as a human would judge them.** Here, a false fix is a pull request on a case that should have been declined. Whether a shipped patch is *right* takes a reviewer.
 
 ## Running it yourself

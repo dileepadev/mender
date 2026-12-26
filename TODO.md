@@ -144,7 +144,8 @@ them.
 - [x] Create the GitHub App and install it on one repository — [docs/github-app.md](docs/github-app.md)
 - [x] First pull request and first issue opened by the App, on [mender-experiment](https://github.com/dileepadev/mender-experiment)
 - [x] A webhook sent by GitHub itself taken through `mender watch` and `mender work`
-- [ ] First Mender-authored pull request merged into a real repository
+- [x] That pull request reviewed and merged by a person, with CI passing on the branch it repaired
+- [ ] First Mender-authored pull request merged into a real repository, one not built for testing Mender
 - [ ] The two open items in Phase 11
 - [ ] Tag `v0.1.0`
 
