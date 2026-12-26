@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import shutil
+import signal
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -26,6 +30,40 @@ def rename_case(tmp_path: Path) -> tuple[Path, Path]:
     workspace = tmp_path / "repo"
     shutil.copytree(CORPUS / "incomplete-rename" / "repo", workspace)
     return workspace, CORPUS / "incomplete-rename" / "logs.txt"
+
+
+# --- Being stopped -----------------------------------------------------------
+
+
+def test_a_command_told_to_stop_leaves_through_its_teardown(tmp_path: Path) -> None:
+    """Killed outright, it would leave its container running with nobody to stop it."""
+    started = tmp_path / "started"
+    (tmp_path / "slow.py").write_text(
+        f"import pathlib, time\npathlib.Path({str(started)!r}).touch()\ntime.sleep(60)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "mender.yaml").write_text(
+        f"version: 1\ntest_command: {sys.executable} slow.py\n", encoding="utf-8"
+    )
+    logs = tmp_path / "logs.txt"
+    logs.write_text("E   ImportError: cannot import name 'a' from 'b'\n", encoding="utf-8")
+    process = subprocess.Popen(
+        [
+            *(sys.executable, "-m", "mender", "reproduce", str(logs), "--runner", "local"),
+            *("--workspace", str(tmp_path), "--config", str(tmp_path / "mender.yaml")),
+        ]
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while not started.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert started.exists()
+        process.terminate()
+
+        # A process that SIGTERM killed outright would report -SIGTERM instead.
+        assert process.wait(timeout=30) == 128 + signal.SIGTERM
+    finally:
+        process.kill()
 
 
 # --- version and validate -----------------------------------------------------
