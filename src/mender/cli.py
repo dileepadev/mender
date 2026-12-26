@@ -56,6 +56,17 @@ app = typer.Typer(
     add_completion=False,
 )
 
+
+@app.callback()
+def prepare() -> None:
+    """Make sure that stopping any command also tears its sandbox down.
+
+    A plain SIGTERM would skip every `finally`, and with them the container
+    teardown. Exiting through an exception does not.
+    """
+    signal.signal(signal.SIGTERM, _stop)
+
+
 ConfigOption = Annotated[
     Path | None,
     typer.Option("--config", "-c", help="Path to mender.yaml. Searched upward if omitted."),
@@ -343,9 +354,6 @@ def work(
         ),
         say=typer.echo,
     )
-    # A plain SIGTERM would skip every `finally`, and with them the container
-    # teardown. Exiting through an exception does not.
-    signal.signal(signal.SIGTERM, _stop)
     try:
         with queue.worker():
             if once:
