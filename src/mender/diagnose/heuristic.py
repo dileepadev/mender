@@ -4,7 +4,7 @@ Some failures have exactly one correct repair, derivable from the error message
 and the code. An incomplete rename is one: the log names the symbol that
 disappeared, the module says what replaced it, and finishing the rename is the
 only fix that respects what the author was doing. An unused import flagged by
-the linter is another.
+the linter is another, and so is a file the formatter would lay out differently.
 
 Running these through a model would add cost, latency, and a chance of a
 creative answer to a question that has a boring correct one. This agent handles
@@ -16,36 +16,27 @@ from __future__ import annotations
 import ast
 import difflib
 import re
+import textwrap
 from collections.abc import Iterable
 from pathlib import Path
 
 from mender.classify import FailureClass
+from mender.dependencies import direct_requirements
 from mender.diagnose.agent import (
     Diagnosis,
     DiagnosisRequest,
     ProposedEdit,
     RegressionTest,
 )
-from mender.policy.globs import matches_any
+from mender.diagnose.drift import DriftRepair, repair_drifted_import, repair_resolution
+from mender.diagnose.editing import UnrepairableError, editable, read_editable
+from mender.diagnose.type_errors import repair_type_errors
 from mender.policy.weakening import is_test_file
+from mender.sandbox.rewrite import python_files
 
-SKIP_DIRECTORIES = frozenset(
-    {
-        ".git",
-        ".venv",
-        "venv",
-        "__pycache__",
-        "node_modules",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        "build",
-        "dist",
-        ".tox",
-    }
-)
-MAX_SCANNED_FILES = 2000
 CLOSE_MATCH_CUTOFF = 0.6
+AUTHORED_LINE_LENGTH = 79
+"""PEP 8's limit, the strictest a repository's linter is likely to enforce."""
 
 _F401_PATTERNS = (
     # Concise layout: path, position, then the rule code.
@@ -81,6 +72,9 @@ class HeuristicAgent:
         handlers = {
             FailureClass.IMPORT_ERROR: self._incomplete_rename,
             FailureClass.LINT: self._unused_imports,
+            FailureClass.FORMAT: self._formatting,
+            FailureClass.TYPE_ERROR: self._type_errors,
+            FailureClass.DEPENDENCY_DRIFT: self._unresolvable_dependencies,
         }
         handler = handlers.get(request.classification.failure_class)
         if handler is None:
@@ -88,7 +82,10 @@ class HeuristicAgent:
                 f"No deterministic repair exists for a "
                 f"{request.classification.failure_class} failure."
             )
-        return handler(request)
+        try:
+            return handler(request)
+        except UnrepairableError as reason:
+            return self._abstain(str(reason))
 
     # --- Broken imports ------------------------------------------------------
 
@@ -96,6 +93,8 @@ class HeuristicAgent:
         """Finish a rename whose call sites were not all updated."""
         detail = request.classification.detail
         missing, module = detail.get("name"), detail.get("module")
+        if module and not missing and "." in module and _is_dependency(request, module):
+            return self._drifted(repair_drifted_import(request, module))
         if not missing or not module:
             return self._abstain(
                 "The import error does not name both a symbol and a module, so "
@@ -103,6 +102,8 @@ class HeuristicAgent:
             )
 
         module_path = _resolve_module(request.workspace, module)
+        if module_path is None and _is_dependency(request, module):
+            return self._drifted(repair_drifted_import(request, module))
         if module_path is None:
             return self._abstain(
                 f"Module {module!r} is imported but has no file in the workspace. "
@@ -129,8 +130,8 @@ class HeuristicAgent:
         return Diagnosis(
             root_cause=(
                 f"{missing!r} was renamed to {replacement!r} in {module}, but "
-                f"{len(edits)} call site(s) still reference the old name, so the "
-                f"module fails to import."
+                f"{'1 file still uses' if len(edits) == 1 else f'{len(edits)} files still use'} "
+                f"the old name, so the import fails."
             ),
             confidence=0.9,
             edits=edits,
@@ -162,13 +163,9 @@ class HeuristicAgent:
 
         edits: list[ProposedEdit] = []
         for path, findings in by_file.items():
-            if not _editable(request, path):
+            if not editable(request, path):
                 continue
-            target = request.workspace / path
-            try:
-                source = target.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
-                continue
+            source = read_editable(request, path)
             updated = source
             for line_number, name in sorted(findings, reverse=True):
                 updated = _remove_import(updated, line_number, name)
@@ -197,6 +194,79 @@ class HeuristicAgent:
             ),
         )
 
+    # --- Formatting ----------------------------------------------------------
+
+    def _formatting(self, request: DiagnosisRequest) -> Diagnosis:
+        """Accept what the repository's own formatter would write."""
+        if not request.formatted:
+            return self._abstain(
+                "The code is not formatted the way this repository wants it. Its own "
+                "formatter knows the repair: set `format_fix_command` in mender.yaml "
+                "and Mender will run it."
+            )
+        outside = [path for path in request.formatted if not editable(request, path)]
+        if outside:
+            return self._abstain(
+                f"The formatter would also change {', '.join(outside)}, which Mender is not "
+                f"allowed to edit. Formatting the rest would leave the check red."
+            )
+        return Diagnosis(
+            root_cause=(
+                f"{len(request.formatted)} file(s) are not laid out the way the formatter "
+                f"this repository uses would lay them out."
+            ),
+            confidence=0.95,
+            edits=[
+                ProposedEdit(path=path, content=content)
+                for path, content in request.formatted.items()
+            ],
+            regression_test=None,
+            agent=self.name,
+            notes=(
+                "Written by the repository's own formatter, run in the sandbox. No new test "
+                "is added: the formatting check is itself the check that fails before this "
+                "patch and passes after it."
+            ),
+        )
+
+    # --- Types ---------------------------------------------------------------
+
+    def _type_errors(self, request: DiagnosisRequest) -> Diagnosis:
+        """Repair type errors the type checker already explained how to fix."""
+        repair = repair_type_errors(request)
+        return Diagnosis(
+            root_cause=f"The type checker fails on {repair.summary}.",
+            confidence=repair.confidence,
+            edits=repair.edits,
+            regression_test=None,
+            agent=self.name,
+            notes=(
+                "Nothing is suppressed. No new test is added: the type checker is itself the "
+                "check that fails before this patch and passes after it."
+            ),
+        )
+
+    # --- Dependencies --------------------------------------------------------
+
+    def _unresolvable_dependencies(self, request: DiagnosisRequest) -> Diagnosis:
+        """Change the version constraint that stops dependencies installing."""
+        return self._drifted(repair_resolution(request))
+
+    def _drifted(self, repair: DriftRepair) -> Diagnosis:
+        """Turn a changed constraint into a diagnosis."""
+        return Diagnosis(
+            root_cause=repair.root_cause,
+            confidence=repair.confidence,
+            edits=repair.edits,
+            regression_test=None,
+            agent=self.name,
+            notes=(
+                f"{repair.notes} The lockfile, if there is one, is not regenerated here: that "
+                f"is the resolver's job. No new test is added: the command that failed is the "
+                f"check that fails before this patch and passes after it."
+            ),
+        )
+
     # --- Abstention ----------------------------------------------------------
 
     def _abstain(self, reason: str) -> Diagnosis:
@@ -222,6 +292,14 @@ def _resolve_module(workspace: Path, module: str) -> str | None:
             if (workspace / path).is_file():
                 return path.as_posix()
     return None
+
+
+def _is_dependency(request: DiagnosisRequest, module: str) -> bool:
+    """Whether a module comes from a package this repository declares."""
+    package = module.partition(".")[0]
+    return _resolve_module(request.workspace, package) is None and bool(
+        direct_requirements(request.workspace, package)
+    )
 
 
 def _closest_definition(module_file: Path, missing: str) -> str | None:
@@ -253,11 +331,12 @@ def _rewrite_symbol(request: DiagnosisRequest, old: str, new: str) -> list[Propo
     """Replace whole-word occurrences of a symbol everywhere it is allowed."""
     pattern = re.compile(rf"\b{re.escape(old)}\b")
     edits: list[ProposedEdit] = []
-    for path in _candidate_files(request):
-        target = request.workspace / path
+    for path in python_files(request.workspace):
+        if not editable(request, path):
+            continue
         try:
-            source = target.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+            source = read_editable(request, path)
+        except UnrepairableError:
             continue
         if old not in source:
             continue
@@ -265,33 +344,6 @@ def _rewrite_symbol(request: DiagnosisRequest, old: str, new: str) -> list[Propo
         if updated != source:
             edits.append(ProposedEdit(path=path, content=updated))
     return edits
-
-
-def _candidate_files(request: DiagnosisRequest) -> list[str]:
-    """Python files in the workspace that policy would allow Mender to edit."""
-    root = request.workspace
-    found: list[str] = []
-    for path in sorted(root.rglob("*.py")):
-        if len(found) >= MAX_SCANNED_FILES:
-            break
-        if any(part in SKIP_DIRECTORIES for part in path.relative_to(root).parts):
-            continue
-        relative = path.relative_to(root).as_posix()
-        if _editable(request, relative):
-            found.append(relative)
-    return found
-
-
-def _editable(request: DiagnosisRequest, path: str) -> bool:
-    """Whether policy would let a patch touch this path.
-
-    The agent checks so that it does not waste an attempt proposing an edit the
-    policy engine will reject. The engine still checks independently — this is a
-    convenience, never the enforcement.
-    """
-    if matches_any(request.never_touch, path) is not None:
-        return False
-    return not request.allow_paths or matches_any(request.allow_paths, path) is not None
 
 
 # --- Import rewriting --------------------------------------------------------
@@ -366,6 +418,11 @@ def _import_regression_test(
     Importing a module executes its imports, so a stale reference raises at
     collection time. The test therefore fails without the patch and passes with
     it, which is exactly what the proof step has to demonstrate.
+
+    The file has to satisfy the repository's own linter and formatter as well,
+    or a correct fix is turned down for how its test is laid out. So nothing in
+    it grows with the names involved except the prose, which is wrapped, and the
+    names themselves.
     """
     targets = sorted(set(modules) | {module})
     if not targets:
@@ -373,29 +430,35 @@ def _import_regression_test(
     slug = module.replace(".", "_")
     path = f"tests/test_mender_regression_{slug}.py"
     listed = "\n".join(f'    "{name}",' for name in targets)
+    explanation = textwrap.fill(
+        f"Guards the rename of `{old}` to `{new}` in `{module}`. Importing a module "
+        f"listed here fails while it still refers to the old name.",
+        width=AUTHORED_LINE_LENGTH,
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
     content = f'''"""Regression test authored by Mender.
 
-Guards the rename of `{old}` to `{new}` in `{module}`. Every module listed here
-referenced the old name and failed to import while it was still there.
+{explanation}
 """
 
 from __future__ import annotations
 
 import importlib
 
-MODULES = (
+MODULES = [
 {listed}
-)
+]
 
 
-def test_{slug}_call_sites_import() -> None:
+def test_every_call_site_imports() -> None:
     for name in MODULES:
         importlib.import_module(name)
 '''
     return RegressionTest(
         path=path,
         content=content,
-        test_id=f"{path}::test_{slug}_call_sites_import",
+        test_id=f"{path}::test_every_call_site_imports",
         rationale=(
             f"Importing each call site fails with the stale reference to "
             f"`{old}` and succeeds once the rename is finished."

@@ -15,6 +15,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mender.classify import Classification
 from mender.models import FileEdit, Patch, normalise_repo_path
+from mender.patch.workspace import resolve_within
+
+
+class AgentError(RuntimeError):
+    """Raised when the agent layer cannot run at all."""
 
 
 class ProposedEdit(BaseModel):
@@ -65,6 +70,9 @@ class DiagnosisRequest(BaseModel):
     previous_attempts: list[str] = Field(default_factory=list)
     """Why earlier attempts at this failure were rejected, oldest first."""
 
+    formatted: dict[str, str] = Field(default_factory=dict)
+    """What the repository's own formatter would write, by path."""
+
     allow_paths: list[str] = Field(default_factory=list)
     never_touch: list[str] = Field(default_factory=list)
     max_files_changed: int = 5
@@ -100,6 +108,9 @@ class Diagnosis(BaseModel):
 
         Raises:
             PathError: If any proposed path escapes the repository root.
+            WorkspaceError: If one does so through a symlink. The repository's
+                own code has run in this directory and may have left one, and
+                what it points at would end up quoted in a public diff.
         """
         proposals = list(self.edits)
         if self.regression_test is not None:
@@ -113,7 +124,7 @@ class Diagnosis(BaseModel):
         edits: list[FileEdit] = []
         for proposal in proposals:
             relative = proposal.normalised_path()
-            target = workspace / relative
+            target = resolve_within(workspace, relative)
             before = target.read_text(encoding="utf-8") if target.is_file() else None
             edits.append(FileEdit(path=relative, before=before, after=proposal.content))
         return Patch(edits=edits, summary=self.root_cause)

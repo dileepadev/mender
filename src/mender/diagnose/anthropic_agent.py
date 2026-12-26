@@ -15,12 +15,14 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 from pydantic import BaseModel, Field
 
 from mender.diagnose.agent import (
+    AgentError,
     Diagnosis,
     DiagnosisRequest,
     ProposedEdit,
     RegressionTest,
 )
 from mender.diagnose.prompt import SYSTEM_PROMPT, build_user_message
+from mender.tracing import NullTracer, Tracer
 
 if TYPE_CHECKING:  # pragma: no cover - import only for type checking
     from anthropic import Anthropic
@@ -38,10 +40,6 @@ PRICE_PER_OUTPUT_TOKEN = 25.00 / 1_000_000
 Used to report what a repair cost in the evidence package. Override both when
 pointing the agent at a different model.
 """
-
-
-class AgentError(RuntimeError):
-    """Raised when the agent layer cannot run at all."""
 
 
 class _Edit(BaseModel):
@@ -84,6 +82,7 @@ class AnthropicAgent:
         client: Anthropic | None = None,
         input_price: float = PRICE_PER_INPUT_TOKEN,
         output_price: float = PRICE_PER_OUTPUT_TOKEN,
+        tracer: Tracer | None = None,
     ) -> None:
         """Configure the model and, optionally, an existing client.
 
@@ -97,12 +96,14 @@ class AnthropicAgent:
                 credential lookup.
             input_price: Dollars per input token, for cost reporting.
             output_price: Dollars per output token, for cost reporting.
+            tracer: Records the prompt, the answer, and what it cost.
         """
         self.model = model
         self.max_tokens = max_tokens
         self.effort = effort
         self.input_price = input_price
         self.output_price = output_price
+        self.tracer: Tracer = tracer or NullTracer()
         self._client = client
 
     def diagnose(self, request: DiagnosisRequest) -> Diagnosis:
@@ -122,19 +123,35 @@ class AnthropicAgent:
         client = self._ensure_client()
         anthropic = _import_sdk()
 
-        try:
-            response = client.messages.parse(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=SYSTEM_PROMPT,
-                output_config={"effort": self.effort},
-                messages=[{"role": "user", "content": build_user_message(request)}],
-                output_format=_Response,
+        message = build_user_message(request)
+        with self.tracer.span(
+            "propose-fix",
+            kind="generation",
+            model=self.model,
+            input=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": message},
+            ],
+            metadata={"effort": self.effort, "max_tokens": self.max_tokens},
+        ) as generation:
+            try:
+                response = client.messages.parse(
+                    model=self.model,
+                    max_tokens=self.max_tokens,
+                    system=SYSTEM_PROMPT,
+                    output_config={"effort": self.effort},
+                    messages=[{"role": "user", "content": message}],
+                    output_format=_Response,
+                )
+            except anthropic.APIError as exc:  # pragma: no cover - network path
+                raise AgentError(f"The Anthropic API call failed: {exc}") from exc
+            cost = self._cost(response)
+            generation.update(
+                output=_answer(response),
+                usage=_usage(response),
+                cost_usd=cost,
+                metadata={"stop_reason": str(response.stop_reason)},
             )
-        except anthropic.APIError as exc:  # pragma: no cover - network path
-            raise AgentError(f"The Anthropic API call failed: {exc}") from exc
-
-        cost = self._cost(response)
 
         if response.stop_reason == "refusal":
             return Diagnosis(
@@ -184,12 +201,34 @@ class AnthropicAgent:
 
     def _cost(self, response: Any) -> float:  # noqa: ANN401
         """Price one exchange from its reported token usage."""
-        usage = getattr(response, "usage", None)
-        if usage is None:  # pragma: no cover - defensive
-            return 0.0
-        inputs = getattr(usage, "input_tokens", 0) or 0
-        outputs = getattr(usage, "output_tokens", 0) or 0
-        return round(inputs * self.input_price + outputs * self.output_price, 6)
+        usage = _usage(response)
+        return round(usage["input"] * self.input_price + usage["output"] * self.output_price, 6)
+
+
+def _usage(response: Any) -> dict[str, int]:  # noqa: ANN401 - optional SDK
+    """Read the token counts off a response."""
+    usage = getattr(response, "usage", None)
+    return {
+        "input": getattr(usage, "input_tokens", 0) or 0,
+        "output": getattr(usage, "output_tokens", 0) or 0,
+    }
+
+
+def _answer(response: Any) -> dict[str, Any]:  # noqa: ANN401 - optional SDK
+    """Collect what the model said, including any thinking it returned."""
+    parsed = response.parsed_output
+    thinking = [
+        block.thinking
+        for block in getattr(response, "content", None) or []
+        if getattr(block, "type", "") == "thinking" and getattr(block, "thinking", "")
+    ]
+    answer: dict[str, Any] = {
+        "role": "assistant",
+        "content": parsed.model_dump(mode="json") if parsed is not None else None,
+    }
+    if thinking:
+        answer["thinking"] = "\n\n".join(thinking)
+    return answer
 
 
 def _import_sdk() -> Any:  # noqa: ANN401

@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from mender.classify import classify
 from mender.diagnose.agent import DiagnosisAgent, DiagnosisRequest
-from mender.diagnose.heuristic import HeuristicAgent
+from mender.diagnose.heuristic import HeuristicAgent, _import_regression_test
 
 RENAME_LOG = "E   ImportError: cannot import name 'format_price' from 'app.utils'\n"
 LINT_LOG = "src/pkg/money.py:1:8: F401 [*] `os` imported but unused\n"
@@ -74,6 +78,34 @@ def test_the_rename_fix_ships_a_regression_test_that_imports_the_call_sites(tmp_
     assert diagnosis.regression_test is not None
     assert diagnosis.regression_test.path.startswith("tests/")
     assert "app.checkout" in diagnosis.regression_test.content
+
+
+@pytest.mark.parametrize(
+    ("module", "call_sites"),
+    [
+        ("app.utils", ["app.checkout"]),
+        ("app.utils", []),
+        ("company_platform.billing.formatting_helpers", ["company_platform.billing.receipts"]),
+    ],
+)
+def test_the_regression_test_satisfies_a_strict_linter_and_formatter(
+    tmp_path: Path, module: str, call_sites: list[str]
+) -> None:
+    """A correct fix must not be turned down for how its own test is laid out."""
+    regression = _import_regression_test(
+        module, call_sites, "format_price_for_display", "format_currency_for_display"
+    )
+    assert regression is not None
+    target = tmp_path / "test_regression.py"
+    target.write_text(regression.content, encoding="utf-8")
+    ruff = [sys.executable, "-m", "ruff"]
+
+    for command in (
+        [*ruff, "check", "--isolated", "--select", "E,W,F,I,B,UP,D2,D4", "--line-length", "79"],
+        [*ruff, "format", "--isolated", "--check"],
+    ):
+        checked = subprocess.run([*command, str(target)], capture_output=True, text=True)
+        assert checked.returncode == 0, checked.stdout + checked.stderr
 
 
 def test_a_removed_symbol_is_not_guessed_at(tmp_path: Path) -> None:
