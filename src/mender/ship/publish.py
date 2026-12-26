@@ -164,18 +164,9 @@ class GitHubPublisher:
     ) -> str:
         """Branch, commit, push, and open the pull request."""
         branch = f"{self.branch_prefix}-{_slug(evidence.title)}-{run.short_commit}"
-        if run.run_id is not None:
-            existing = _run(
-                [
-                    self.gh_binary,
-                    *("pr", "list", "--head", branch, "--state", "all"),
-                    *("--json", "url", "--jq", ".[0].url // empty"),
-                ],
-                workspace,
-                environment,
-            )
-            if existing:
-                return existing
+        existing = self._published("pr", run, workspace, environment)
+        if existing:
+            return existing
         _require_unmodified(workspace, patch)
 
         def git(*args: str) -> None:
@@ -212,21 +203,32 @@ class GitHubPublisher:
         environment: dict[str, str],
     ) -> str:
         """Open the abstention issue."""
-        if run.run_id is not None:
-            existing = _run(
-                [
-                    self.gh_binary,
-                    *("issue", "list", "--label", "mender", "--state", "all"),
-                    *("--limit", "100", "--json", "url,body"),
-                    "--jq",
-                    f'[.[] | select(.body | contains("{run_marker(run)}"))][0].url // empty',
-                ],
-                workspace,
-                environment,
-            )
-            if existing:
-                return existing
+        existing = self._published("issue", run, workspace, environment)
+        if existing:
+            return existing
         return self._create("issue", [], evidence, workspace, environment)
+
+    def _published(
+        self, kind: str, run: FailedRun, workspace: Path, environment: dict[str, str]
+    ) -> str:
+        """Find what an earlier attempt at this run opened, if anything.
+
+        Matched on the marker in the body. The title and the branch are named
+        after the diagnosis, and a newer Mender may word that differently.
+        """
+        if run.run_id is None:
+            return ""
+        return _run(
+            [
+                self.gh_binary,
+                *(kind, "list", "--label", "mender", "--state", "all"),
+                *("--limit", "100", "--json", "url,body"),
+                "--jq",
+                f'[.[] | select(.body | contains("{run_marker(run)}"))][0].url // empty',
+            ],
+            workspace,
+            environment,
+        )
 
     def _create(
         self,
