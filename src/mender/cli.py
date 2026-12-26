@@ -8,9 +8,13 @@ inspectable on their own.
 
 from __future__ import annotations
 
+import os
+import re
+import signal
+from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 import typer
 
@@ -19,12 +23,31 @@ from mender.classify import classify
 from mender.config import ConfigError, MenderConfig, find_config, load_config
 from mender.diagnose.agent import DiagnosisAgent
 from mender.diagnose.heuristic import HeuristicAgent
-from mender.evals import run_corpus
+from mender.evals import DEFAULT_JOBS, CaptureError, capture_case, render_results, run_corpus
+from mender.github import (
+    AppCredentials,
+    GitHubClient,
+    GitHubError,
+    InstallationTokens,
+    StaticToken,
+    fetch_run,
+)
+from mender.intake import Intake, NotForMender
 from mender.models import FailedRun
 from mender.repair import Repairer, command_for
-from mender.report import Outcome
-from mender.sandbox import DockerRunner, LocalRunner, Runner, available, reproduce
+from mender.report import Outcome, RepairReport
+from mender.sandbox import (
+    DockerRunner,
+    Environment,
+    LocalRunner,
+    Runner,
+    available,
+    reproduce,
+)
 from mender.ship.publish import DryRunPublisher, GitHubPublisher, Publisher
+from mender.tracing import LangfuseTracer, NullTracer, Tracer, TracingError
+from mender.watch.queue import Queue, QueueError
+from mender.worker import Worker
 
 app = typer.Typer(
     name="mender",
@@ -41,6 +64,14 @@ WorkspaceOption = Annotated[
     Path,
     typer.Option("--workspace", "-w", help="The repository checkout to work against."),
 ]
+RunUrlArgument = Annotated[
+    str,
+    typer.Argument(help="A run's URL: https://github.com/OWNER/NAME/actions/runs/ID"),
+]
+
+_RUN_URL = re.compile(
+    r"https://github\.com/(?P<repository>[^/\s]+/[^/\s]+)/actions/runs/(?P<id>\d{1,18})(?:[/?#].*)?"
+)
 
 
 class RunnerChoice(StrEnum):
@@ -65,6 +96,36 @@ class PublishChoice(StrEnum):
     GITHUB = "github"
 
 
+class TraceChoice(StrEnum):
+    """Where a record of every decision, prompt, and cost goes."""
+
+    NONE = "none"
+    LANGFUSE = "langfuse"
+
+
+AgentOption = Annotated[AgentChoice, typer.Option("--agent", help="Diagnosis agent.")]
+PublishOption = Annotated[
+    PublishChoice, typer.Option("--publish", help="Where the evidence package goes.")
+]
+OutputOption = Annotated[
+    Path, typer.Option("--output", help="Directory for dry-run evidence packages.")
+]
+TraceOption = Annotated[
+    TraceChoice,
+    typer.Option(
+        "--trace",
+        help="Record every decision, prompt, and cost. Sends source code and CI output.",
+    ),
+]
+IsolatedRunnerOption = Annotated[
+    RunnerChoice,
+    typer.Option(
+        "--runner",
+        help="Sandbox backend. Never falls back to `local`, which has to be asked for.",
+    ),
+]
+
+
 @app.command()
 def version() -> None:
     """Print the installed Mender version."""
@@ -78,8 +139,11 @@ def validate(config: ConfigOption = None) -> None:
 
     blast = f"{resolved.policy.max_files_changed} files / {resolved.policy.max_lines_changed} lines"
     typer.secho(f"{path} is valid.", fg=typer.colors.GREEN)
+    if not resolved.enabled:
+        typer.secho("  enabled        no: Mender is switched off here", fg=typer.colors.YELLOW)
     typer.echo(f"  language       {resolved.language}")
     typer.echo(f"  test command   {resolved.test_command}")
+    typer.echo(f"  setup command  {resolved.sandbox.setup_command or '(none)'}")
     typer.echo(f"  sandbox        {resolved.sandbox.image} (network={resolved.sandbox.network})")
     typer.echo(f"  blast radius   {blast}")
     typer.echo(f"  never touch    {len(resolved.policy.never_touch)} protected globs")
@@ -128,10 +192,25 @@ def reproduce_failure(
     _, resolved = _load(config)
     classification = classify(_read(logs))
     backend = _build_runner(runner, resolved)
+    environment = Environment(backend, resolved)
     command = command_for(classification, resolved)
 
+    if command == environment.setup_command:
+        backend = environment.setup_runner
+    elif environment.setup_command is not None:
+        typer.echo(f"Preparing with `{environment.setup_command}`…")
+        setup = environment.prepare(workspace)
+        if setup is not None and not setup.ok:
+            _fail(f"The setup command exited {setup.exit_code}:\n{setup.output[-2000:]}")
+
     typer.echo(f"Running `{command}` in the {backend.name} sandbox…")
-    result = reproduce(backend, resolved, workspace, command=command)
+    result = reproduce(
+        backend,
+        resolved,
+        workspace,
+        command=command,
+        expected=classification if classification.rule else None,
+    )
 
     colour = typer.colors.GREEN if result.reproduced else typer.colors.YELLOW
     typer.secho(result.summary, fg=colour)
@@ -157,24 +236,20 @@ def repair(
     runner: Annotated[
         RunnerChoice, typer.Option("--runner", help="Sandbox backend.")
     ] = RunnerChoice.AUTO,
-    agent: Annotated[
-        AgentChoice, typer.Option("--agent", help="Diagnosis agent.")
-    ] = AgentChoice.HEURISTIC,
-    publish: Annotated[
-        PublishChoice,
-        typer.Option("--publish", help="Where the evidence package goes."),
-    ] = PublishChoice.DRY_RUN,
-    output: Annotated[
-        Path, typer.Option("--output", help="Directory for dry-run evidence packages.")
-    ] = Path("mender-out"),
+    agent: AgentOption = AgentChoice.HEURISTIC,
+    publish: PublishOption = PublishChoice.DRY_RUN,
+    output: OutputOption = Path("mender-out"),
+    trace: TraceOption = TraceChoice.NONE,
 ) -> None:
     """Run the full loop: classify, reproduce, diagnose, patch, prove, ship."""
     _, resolved = _load(config)
+    tracer = _build_tracer(trace)
     repairer = Repairer(
         resolved,
         runner=_build_runner(runner, resolved),
-        agent=_build_agent(agent),
-        publisher=_build_publisher(publish, output),
+        agent=_build_agent(agent, tracer),
+        publisher=_build_publisher(publish, output, _build_client()),
+        tracer=tracer,
     )
     run = FailedRun(
         repository=repository,
@@ -185,15 +260,105 @@ def repair(
     )
 
     report = repairer.repair(run, workspace)
+    tracer.flush()
+    _show(report)
 
-    for step in report.trace:
-        typer.echo(f"  {step}")
-    colour = typer.colors.GREEN if report.shipped else typer.colors.YELLOW
-    typer.secho(f"\n{report.headline}", fg=colour)
-    if report.url:
-        typer.echo(f"Evidence: {report.url}")
-    if report.outcome is Outcome.ERROR:
-        raise typer.Exit(code=1)
+
+@app.command(name="run")
+def run_failed(
+    url: RunUrlArgument,
+    config: Annotated[
+        Path | None,
+        typer.Option(
+            "--config",
+            "-c",
+            help="Use this mender.yaml instead of the repository's own. Dry runs only.",
+        ),
+    ] = None,
+    runner: IsolatedRunnerOption = RunnerChoice.DOCKER,
+    agent: AgentOption = AgentChoice.HEURISTIC,
+    publish: PublishOption = PublishChoice.DRY_RUN,
+    output: OutputOption = Path("mender-out"),
+    trace: TraceOption = TraceChoice.NONE,
+) -> None:
+    """Fetch one failed GitHub Actions run and take it through the whole loop.
+
+    Reads the logs, checks the code out at the failing commit, and repairs it or
+    declines to. Nothing reaches the repository without --publish github.
+    """
+    repository, run_id = _parse_run_url(url)
+    if config is not None and publish is PublishChoice.GITHUB:
+        _fail(
+            "--config is for trying Mender out. Publishing needs the repository's own "
+            "mender.yaml, on its default branch: that file is how it opts in."
+        )
+    client = _build_client()
+    tracer = _build_tracer(trace)
+    intake = Intake(
+        client,
+        runner=_isolated_runner(runner),
+        agent=_build_agent(agent, tracer),
+        publisher=_build_publisher(publish, output, client),
+        tracer=tracer,
+        config=_load(config)[1] if config is not None else None,
+    )
+    try:
+        report = intake.process(fetch_run(client, repository, run_id))
+    except NotForMender as decision:
+        typer.secho(f"Not one for Mender. {decision}", fg=typer.colors.YELLOW)
+        return
+    except GitHubError as exc:
+        _fail(str(exc))
+    finally:
+        tracer.flush()
+    _show(report)
+
+
+@app.command()
+def work(
+    inbox: Annotated[
+        Path, typer.Option("--inbox", help="Directory `mender watch` records failed runs in.")
+    ] = Path("mender-inbox"),
+    once: Annotated[
+        bool, typer.Option("--once", help="Process what is waiting, then stop.")
+    ] = False,
+    runner: IsolatedRunnerOption = RunnerChoice.DOCKER,
+    agent: AgentOption = AgentChoice.HEURISTIC,
+    publish: PublishOption = PublishChoice.DRY_RUN,
+    output: OutputOption = Path("mender-out"),
+    trace: TraceOption = TraceChoice.NONE,
+) -> None:
+    """Take recorded failures through the repair loop as they arrive."""
+    client = _build_client()
+    tracer = _build_tracer(trace)
+    queue = Queue(inbox)
+    worker = Worker(
+        queue,
+        Intake(
+            client,
+            runner=_isolated_runner(runner),
+            agent=_build_agent(agent, tracer),
+            publisher=_build_publisher(publish, output, client),
+            tracer=tracer,
+        ),
+        say=typer.echo,
+    )
+    # A plain SIGTERM would skip every `finally`, and with them the container
+    # teardown. Exiting through an exception does not.
+    signal.signal(signal.SIGTERM, _stop)
+    try:
+        with queue.worker():
+            if once:
+                typer.echo(f"Processed {worker.drain()} run(s).")
+            else:
+                typer.secho(f"Working through {inbox}", fg=typer.colors.GREEN)
+                worker.run_forever()
+    except QueueError as exc:
+        _fail(str(exc))
+    except KeyboardInterrupt:  # pragma: no cover - interactive
+        typer.echo("\nStopped.")
+    finally:
+        tracer.flush()
 
 
 @app.command()
@@ -230,16 +395,34 @@ def run_evals(
     corpus: Annotated[Path, typer.Option("--corpus", help="The corpus root.")] = Path(
         "evals/corpus"
     ),
-    agent: Annotated[
-        AgentChoice, typer.Option("--agent", help="Diagnosis agent.")
-    ] = AgentChoice.HEURISTIC,
+    agent: AgentOption = AgentChoice.HEURISTIC,
+    runner: Annotated[
+        RunnerChoice,
+        typer.Option(
+            "--runner", help="Sandbox backend. Cases that check out real code need `docker`."
+        ),
+    ] = RunnerChoice.LOCAL,
+    jobs: Annotated[
+        int, typer.Option("--jobs", min=1, max=32, help="How many cases to run at once.")
+    ] = DEFAULT_JOBS,
+    report: Annotated[
+        Path | None, typer.Option("--report", help="Also write the results as markdown.")
+    ] = None,
 ) -> None:
-    """Run the historical failure corpus and publish the numbers, flattering or not."""
+    """Run the failure corpus and publish the numbers, flattering or not."""
     if not corpus.is_dir():
         typer.secho(f"No corpus at {corpus}.", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1)
 
-    results = run_corpus(corpus, agent=_build_agent(agent))
+    try:
+        results = run_corpus(
+            corpus,
+            agent=_build_agent(agent),
+            runner=(lambda _: LocalRunner()) if runner is RunnerChoice.LOCAL else _docker_runner,
+            jobs=jobs,
+        )
+    except (ConfigError, GitHubError) as exc:
+        _fail(str(exc))
     for result in results.results:
         mark = "✅" if result.matched else "❌"
         typer.echo(
@@ -251,17 +434,92 @@ def run_evals(
 
     typer.echo("")
     typer.echo(f"  matched          {results.matched}/{results.total}")
-    typer.echo(f"  repair rate      {results.repair_rate:.0%}")
+    typer.echo(f"  repair rate      {results.repair_summary}")
     typer.secho(f"  false-fix rate   {results.false_fix_rate:.0%}", fg=typer.colors.CYAN)
     typer.echo(f"  abstention rate  {results.abstention_rate:.0%}")
     typer.echo(f"  mean time        {results.mean_seconds:.1f}s")
     typer.echo(f"  total cost       ${results.total_cost_usd:.4f}")
+    if report is not None:
+        report.write_text(render_results(results, agent=agent), encoding="utf-8")
+        typer.echo(f"  written to       {report}")
 
     if results.matched != results.total:
         raise typer.Exit(code=1)
 
 
+@app.command()
+def capture(
+    url: RunUrlArgument,
+    name: Annotated[str, typer.Option("--name", help="Directory name for the case.")],
+    expect: Annotated[Outcome, typer.Option("--expect", help="The outcome Mender should reach.")],
+    config: Annotated[
+        Path, typer.Option("--config", "-c", help="The mender.yaml to replay the run under.")
+    ],
+    fix_commit: Annotated[
+        str | None,
+        typer.Option("--fix", help="The commit in which a human fixed it, in full."),
+    ] = None,
+    notes: Annotated[str, typer.Option("--notes", help="Why this case is worth having.")] = "",
+    into: Annotated[Path, typer.Option("--into", help="The corpus to add it to.")] = Path(
+        "evals/historical"
+    ),
+) -> None:
+    """Turn a real failed run into an eval case, before its logs expire."""
+    repository, run_id = _parse_run_url(url)
+    _load(config)
+    try:
+        directory = capture_case(
+            _build_client(),
+            repository,
+            run_id,
+            into=into,
+            name=name,
+            expect=expect,
+            config=config,
+            fix_commit=fix_commit,
+            notes=notes,
+        )
+    except (CaptureError, GitHubError) as exc:
+        _fail(str(exc))
+    typer.secho(f"Captured {directory}", fg=typer.colors.GREEN)
+
+
 # --- Wiring ------------------------------------------------------------------
+
+
+def _fail(message: str) -> NoReturn:
+    """Print an error and exit."""
+    typer.secho(message, fg=typer.colors.RED, err=True)
+    raise typer.Exit(code=1)
+
+
+def _stop(signum: int, frame: object) -> NoReturn:
+    """Leave through an exception, so that teardown runs."""
+    del frame
+    raise SystemExit(128 + signum)
+
+
+def _show(report: RepairReport) -> None:
+    """Print a finished repair, and exit non-zero if Mender itself failed."""
+    for step in report.trace:
+        typer.echo(f"  {step}")
+    colour = typer.colors.GREEN if report.shipped else typer.colors.YELLOW
+    typer.secho(f"\n{report.headline}", fg=colour)
+    if report.url:
+        typer.echo(f"Evidence: {report.url}")
+    if report.outcome is Outcome.ERROR:
+        raise typer.Exit(code=1)
+
+
+def _parse_run_url(url: str) -> tuple[str, int]:
+    """Split a run's URL into its repository and identifier."""
+    match = _RUN_URL.fullmatch(url.strip())
+    if match is None:
+        _fail(
+            f"{url!r} is not a GitHub Actions run. Expected something like "
+            f"https://github.com/owner/name/actions/runs/123456789"
+        )
+    return match["repository"], int(match["id"])
 
 
 def _load(config: Path | None) -> tuple[Path, MenderConfig]:
@@ -309,17 +567,60 @@ def _warn_local() -> None:
     )
 
 
-def _build_agent(choice: AgentChoice) -> DiagnosisAgent:
+def _docker_runner(config: MenderConfig) -> Runner:
+    """Build a container sandbox from a repository's configuration."""
+    return DockerRunner(config.sandbox)
+
+
+def _isolated_runner(choice: RunnerChoice) -> Callable[[MenderConfig], Runner]:
+    """Pick a backend for code fetched from somewhere else.
+
+    Unlike :func:`_build_runner` this never falls back. The person at the
+    keyboard did not write this code and may not even be there.
+    """
+    if choice is RunnerChoice.LOCAL:
+        _warn_local()
+        return lambda _: LocalRunner()
+    if not available():
+        _fail(
+            "No Docker daemon found. Code fetched from a repository is only run in a "
+            "container, unless you pass --runner local to accept running it directly."
+        )
+    return _docker_runner
+
+
+def _build_agent(choice: AgentChoice, tracer: Tracer | None = None) -> DiagnosisAgent:
     """Construct the requested diagnosis agent."""
     if choice is AgentChoice.ANTHROPIC:
         from mender.diagnose.anthropic_agent import AnthropicAgent
 
-        return AnthropicAgent()
+        return AnthropicAgent(tracer=tracer)
     return HeuristicAgent()
 
 
-def _build_publisher(choice: PublishChoice, output: Path) -> Publisher:
+def _build_publisher(choice: PublishChoice, output: Path, client: GitHubClient) -> Publisher:
     """Construct the requested publisher."""
     if choice is PublishChoice.GITHUB:
-        return GitHubPublisher()
+        return GitHubPublisher(client=client)
     return DryRunPublisher(output)
+
+
+def _build_client() -> GitHubClient:
+    """Authenticate as a GitHub App when one is configured, else as ``gh`` does."""
+    app_id = os.environ.get("MENDER_APP_ID")
+    key = os.environ.get("MENDER_APP_PRIVATE_KEY_FILE")
+    if bool(app_id) != bool(key):
+        _fail("Set both MENDER_APP_ID and MENDER_APP_PRIVATE_KEY_FILE, or neither.")
+    if app_id and key:
+        return GitHubClient(InstallationTokens(AppCredentials(app_id, Path(key))))
+    return GitHubClient(StaticToken())
+
+
+def _build_tracer(choice: TraceChoice) -> Tracer:
+    """Construct the requested tracer."""
+    if choice is TraceChoice.NONE:
+        return NullTracer()
+    try:
+        return LangfuseTracer()
+    except TracingError as exc:
+        _fail(str(exc))
