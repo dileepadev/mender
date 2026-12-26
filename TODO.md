@@ -133,7 +133,8 @@ them.
 - [x] Replay harness: `mender capture` records a real failed run, `mender eval --corpus evals/historical` replays it at its commit
 - [x] Optional tracing to Langfuse: a trace per repair, a span per stage, cost per model call
 - [x] Results published in [docs/benchmark.md](docs/benchmark.md)
-- [ ] Real failures of a class Mender repairs. All three captured so far are ones it should decline
+- [x] Logs of 498 failed jobs from 80 public projects classified, to see how often a failure is of a class Mender works on
+- [ ] Real failures of a class Mender repairs. All three captured so far are ones it should decline. [Three candidates](docs/benchmark.md#a-wider-look) are found and not yet replayed
 - [ ] Results for the Claude-backed agent. Only the deterministic one has been measured
 
 **Exit criterion:** the published numbers come from failures that nobody built for the purpose.
@@ -142,7 +143,7 @@ them.
 
 - [x] Create the GitHub App and install it on one repository — [docs/github-app.md](docs/github-app.md)
 - [x] First pull request and first issue opened by the App, on [mender-experiment](https://github.com/dileepadev/mender-experiment)
-- [ ] A webhook sent by GitHub itself taken through `mender watch` and `mender work`. A signed copy of a real one works
+- [x] A webhook sent by GitHub itself taken through `mender watch` and `mender work`
 - [ ] First Mender-authored pull request merged into a real repository
 - [ ] The two open items in Phase 11
 - [ ] Tag `v0.1.0`

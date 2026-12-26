@@ -8,6 +8,7 @@ What Mender did with every failure it has been measured on, including the ones i
 
 - [Hand-built cases](#hand-built-cases)
 - [Real failures](#real-failures)
+- [A wider look](#a-wider-look)
 - [What has not been measured](#what-has-not-been-measured)
 - [Running it yourself](#running-it-yourself)
 
@@ -90,11 +91,36 @@ These were not picked to flatter or to embarrass. Those repositories had 83 fail
 
 That is the most useful thing on this page. It says the failures Mender targets were not the ones that turned these particular pipelines red.
 
+## A wider look
+
+On 26 December 2026 the classifier read the public logs of 498 failed jobs, from 453 runs in 80 well-known Python projects. It read logs only. No code was checked out or run.
+
+| Class | Failed jobs | What Mender does |
+| --- | --- | --- |
+| `unknown` | 397 | Stops and says so |
+| `assertion` | 25 | Reports it |
+| `lint` | 23 | Attempts a repair |
+| `dependency_drift` | 23 | Attempts a repair |
+| `type_error` | 22 | Attempts a repair |
+| `format` | 2 | Attempts a repair |
+| `import_error` | 2 | Attempts a repair |
+| `missing_config` | 2 | Attempts a repair, with a model-backed agent only |
+| `infrastructure` | 2 | Reports it |
+
+**So 74 of 498, about one in seven, were of a class Mender works on.** Attempting is not repairing. Most of those examined closely needed a judgement that Mender is right to leave to a person. Three had one clear answer, and in each the project's own fix was a small commit:
+
+- [`PrefectHQ/fastmcp`](https://github.com/PrefectHQ/fastmcp/actions/runs/49248124274) and [again](https://github.com/PrefectHQ/fastmcp/actions/runs/48598110083) — a test file the formatter would lay out differently.
+- [`celery/kombu`](https://github.com/celery/kombu/actions/runs/45175913014) — a version of `urllib3` that does not exist.
+
+Mender has not been run on these three, so they are not results.
+
+Do not read the table as how often pipelines fail for each reason. The search favoured lint, format, and type-check workflows, took a few recent runs from each project, and skipped forks. Many of the unknowns are jobs that only report that another job failed. Others come from tools Mender does not read yet, such as pyright and pyrefly.
+
 ## What has not been measured
 
-- **Real, repairable failures.** There are none in the corpus yet. This is the biggest gap.
+- **Real, repairable failures.** There are none in the corpus yet. This is the biggest gap. [A wider look](#a-wider-look) names three candidates.
 - **The Claude-backed agent.** Every figure above is for the deterministic one, which calls no model and costs nothing.
-- **Pull request acceptance.** Mender has not yet opened a pull request on a real repository.
+- **Pull request acceptance.** Mender has opened [one pull request](https://github.com/dileepadev/mender-experiment/pull/2), on a repository built for it to work on.
 - **False fixes as a human would judge them.** Here, a false fix is a pull request on a case that should have been declined. Whether a shipped patch is *right* takes a reviewer.
 
 ## Running it yourself
