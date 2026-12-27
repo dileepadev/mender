@@ -23,8 +23,6 @@ from mender.policy.manifests import check_manifest
 from mender.policy.rules import Violation
 from mender.policy.weakening import detect_weakening
 
-DEFAULT_POLICY_FILENAME = "policies/default.yaml"
-
 
 class PolicyDecision(BaseModel):
     """The verdict on one patch."""

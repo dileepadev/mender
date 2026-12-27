@@ -172,11 +172,6 @@ class Patch(BaseModel):
         """Render the whole patch as a single unified diff."""
         return "".join(edit.unified_diff() for edit in self.effective_edits)
 
-    def edit_for(self, path: str) -> FileEdit | None:
-        """Return the edit touching ``path``, if this patch has one."""
-        wanted = normalise_repo_path(path)
-        return next((edit for edit in self.edits if edit.path == wanted), None)
-
     def without(self, *paths: str) -> Patch:
         """Return a copy of this patch with the named paths removed.
 
