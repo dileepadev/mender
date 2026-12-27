@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="mender-title">
+  <title id="mender-title">Mender</title>
+  <rect width="512" height="512" rx="112" fill="#050505"/>
+  <g fill="none" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" transform="translate(256 256) scale(1.16) translate(-256 -256)">
+    <path stroke="#F1F1F1" d="M148 264V364M364 264V364"/>
+    <path stroke="#050505" stroke-width="80" d="M148 174L232 270L364 148"/>
+    <path stroke="#23B888" d="M148 174L232 270L364 148"/>
+  </g>
+</svg>
