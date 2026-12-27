@@ -1,5 +1,8 @@
 # Mender
 
+<!-- markdownlint-disable-next-line MD033 -->
+<img src="docs/assets/logo.svg" alt="Mender logo: an M whose middle stroke is a check mark" width="112" align="right">
+
 **CI that fixes itself, and proves the fix.**
 
 Mender watches your pipeline, reproduces failures in a sandbox, diagnoses the root cause, and opens a pull request containing both the fix and the regression test that proves it. When it cannot prove a fix, it opens an issue with its diagnosis instead of guessing.
