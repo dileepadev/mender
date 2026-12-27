@@ -143,7 +143,7 @@ them.
 - [x] First pull request and first issue opened by the App, on [mender-experiment](https://github.com/dileepadev/mender-experiment)
 - [x] A webhook sent by GitHub itself taken through `mender watch` and `mender work`
 - [x] That pull request merged by a person, unchanged, with CI passing on the branch it repaired
-- [ ] Tag `v0.1.0`
+- [x] Tag `v0.1.0`
 
 ## After v0.1.0 — Evidence from real repositories
 

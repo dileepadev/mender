@@ -11,6 +11,10 @@ Changes are organized into the following categories:
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
+The first release: a failed GitHub Actions run goes in, and a proven fix or an honest refusal comes out.
+
 ### Added
 
 - **The repair loop, end to end.** `mender repair` takes a failed run from logs to a pull request or an abstention, with an exit at every stage.
@@ -54,11 +58,5 @@ Changes are organized into the following categories:
 - Every command now removes its container when it is told to stop. Before, only `mender work` did.
 - The Claude-backed agent could not send a request with its default settings: the SDK refuses to wait for an answer that long unless it is streamed. It streams now. An answer that is cut off, or a missing sign-in, now ends the repair with a reason instead of a crash.
 
-<!-- e.g., -->
-<!-- Unreleased -->
-<!-- v2.0.0 -->
-<!-- v1.1.0 -->
-<!-- v1.0.0 -->
-<!-- v0.0.1 -->
-
-[Unreleased]: https://github.com/dileepadev/mender/branches
+[Unreleased]: https://github.com/dileepadev/mender/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/dileepadev/mender/releases/tag/v0.1.0

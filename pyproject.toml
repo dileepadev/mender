@@ -1,6 +1,6 @@
 [project]
 name = "mender"
-version = "0.0.1"
+version = "0.1.0"
 description = "CI that fixes itself, and proves the fix."
 readme = "README.md"
 requires-python = ">=3.12"
