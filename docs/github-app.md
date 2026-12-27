@@ -70,13 +70,13 @@ Two processes share one directory. The receiver only records failures, so it can
 
 ```bash
 export MENDER_WEBHOOK_SECRET=...            # the secret you gave GitHub
-mender watch --inbox mender-inbox
+uv run mender watch --inbox mender-inbox
 ```
 
 ```bash
 export MENDER_APP_ID=123456
 export MENDER_APP_PRIVATE_KEY_FILE=/path/to/key.pem
-mender work --inbox mender-inbox
+uv run mender work --inbox mender-inbox
 ```
 
 The receiver listens on `127.0.0.1:8000` and speaks plain HTTP. Put something that terminates TLS in front of it. The worker needs Docker, `git`, `gh`, and `openssl`.
