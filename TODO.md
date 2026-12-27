@@ -128,16 +128,14 @@ them.
 
 **Exit criterion:** a run URL or a webhook goes in, and a pull request, an issue, or a stated reason for doing nothing comes out.
 
-### Phase 11 — Measurement
+### Phase 11 — Measurement ✅
 
 - [x] Replay harness: `mender capture` records a real failed run, `mender eval --corpus evals/historical` replays it at its commit
 - [x] Optional tracing to Langfuse: a trace per repair, a span per stage, cost per model call
 - [x] Results published in [docs/benchmark.md](docs/benchmark.md)
 - [x] Logs of 498 failed jobs from 80 public projects classified, to see how often a failure is of a class Mender works on
-- [ ] Real failures of a class Mender repairs. All three captured so far are ones it should decline. [Three candidates](docs/benchmark.md#a-wider-look) are found and not yet replayed
-- [ ] Results for the Claude-backed agent. Only the deterministic one has been measured
 
-**Exit criterion:** the published numbers come from failures that nobody built for the purpose.
+**Exit criterion:** the numbers are published, and they say which of them come from failures that nobody built for the purpose. The first criterion here was that all of them do. They do not, so that moved to [After v0.1.0](#after-v010--evidence-from-real-repositories).
 
 ## What is left in Stage 0
 
@@ -145,9 +143,14 @@ them.
 - [x] First pull request and first issue opened by the App, on [mender-experiment](https://github.com/dileepadev/mender-experiment)
 - [x] A webhook sent by GitHub itself taken through `mender watch` and `mender work`
 - [x] That pull request merged by a person, unchanged, with CI passing on the branch it repaired
-- [ ] First Mender-authored pull request merged into a real repository, one not built for testing Mender
-- [ ] The two open items in Phase 11
 - [ ] Tag `v0.1.0`
+
+## After v0.1.0 — Evidence from real repositories
+
+- [ ] A Mender-authored pull request merged into a repository that was not built for testing it
+- [ ] Real failures of a class Mender repairs. All three captured so far are ones it should decline. [Three candidates](docs/benchmark.md#a-wider-look) are found and have no result yet
+- [ ] Results for the Claude-backed agent. Only the deterministic one has been measured
+- [ ] Failures announced by the App's own webhook. The delivery that has been proven came from a webhook on the repository
 
 ## Stage 1 — Installable
 

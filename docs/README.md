@@ -4,7 +4,7 @@
 
 These docs assume no prior experience with CI, testing, or AI agents. Everything is explained where it first appears.
 
-> **Status: early development.** Mender takes a failed GitHub Actions run, from its URL or from a webhook, through the whole loop, and the safety model is enforced in code. It has not yet had a pull request merged into a real repository, so run it dry, which is the default. [TODO.md](../TODO.md) tracks the state phase by phase.
+> **Status: early development.** Mender takes a failed GitHub Actions run, from its URL or from a webhook, through the whole loop, and the safety model is enforced in code. Its first pull request has been merged, in a repository built for testing it, so run it dry on anything else, which is the default. [TODO.md](../TODO.md) tracks the state phase by phase.
 
 ## Start here
 
