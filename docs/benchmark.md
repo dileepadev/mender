@@ -14,7 +14,7 @@ What Mender did with every failure it has been measured on, including the ones i
 
 ## Hand-built cases
 
-Small repositories, each broken in one way, with the right outcome decided in advance. Half of them should be repaired and half should not. Measured on 26 December 2026 with the local runner, four cases at a time, so the times leave out what a container costs.
+Small repositories, each broken in one way, with the right outcome decided in advance. Half of them should be repaired and half should not. Measured on 27 December 2026 with the local runner, four cases at a time, so the times leave out what a container costs.
 
 Agent `heuristic`, 12 case(s).
 
@@ -24,7 +24,7 @@ Agent `heuristic`, 12 case(s).
 | Repair rate | 100% |
 | **False-fix rate** | **0%** |
 | Abstention rate | 50% |
-| Mean time | 5.7s |
+| Mean time | 4.6s |
 | Total cost | $0.0000 |
 
 | Class | Reached the expected outcome |

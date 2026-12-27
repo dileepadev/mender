@@ -158,4 +158,4 @@ How often Mender declines to act. A healthy number, not a failure metric.
 Average elapsed time from a failure appearing to a fix being available.
 
 **Eval corpus**
-A curated collection of real historical CI failures with known correct fixes, used to measure Mender objectively rather than by anecdote.
+A collection of CI failures with known correct outcomes, used to measure Mender rather than judge it by anecdote. Most cases are built by hand. A few are real failed runs.
