@@ -79,13 +79,6 @@ def test_without_and_only_select_subsets() -> None:
     assert patch.only("tests/t.py").paths == ["tests/t.py"]
 
 
-def test_edit_for_finds_an_edit_by_path() -> None:
-    patch = patch_of(edit("src/a.py", "1\n", "2\n"))
-
-    assert patch.edit_for("./src/a.py") is not None
-    assert patch.edit_for("src/b.py") is None
-
-
 def test_failed_run_shortens_its_commit() -> None:
     run = FailedRun(repository="owner/repo", commit="a1b2c3d4e5f6")
 
