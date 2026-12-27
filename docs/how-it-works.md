@@ -225,10 +225,10 @@ Each stage is its own command, which matters because the stages where Mender
 decides whether to act at all should be inspectable on their own:
 
 ```bash
-mender classify build.log                    # what kind of failure is this?
-mender reproduce build.log -w /path/to/repo  # can it be made to happen again?
-mender repair build.log -w /path/to/repo     # all seven steps, on a checkout you have
-mender run https://github.com/OWNER/NAME/actions/runs/ID   # all seven, from a URL
+uv run mender classify build.log                    # what kind of failure is this?
+uv run mender reproduce build.log -w /path/to/repo  # can it be made to happen again?
+uv run mender repair build.log -w /path/to/repo     # all seven steps, on a checkout you have
+uv run mender run https://github.com/OWNER/NAME/actions/runs/ID   # all seven, from a URL
 ```
 
 `repair` and `run` print its trace as they go — one line per stage, ending in the

@@ -9,6 +9,19 @@ Mender watches your pipeline, reproduces failures in a sandbox, diagnoses the ro
 
 > **Status: early development.** Mender takes a failed GitHub Actions run from its URL, or from a webhook, through the whole loop, and the safety model below is enforced in code. Its first pull request has been merged, in a repository built for testing it. Until it has done the same in a repository that was not, run it dry, which is the default. See [TODO.md](TODO.md) for the current state and [docs/benchmark.md](docs/benchmark.md) for the numbers.
 
+[Website](https://dileepadev.github.io/mender/) · [How it works](docs/how-it-works.md) · [Safety and limits](docs/safety-and-limits.md) · [Benchmark](docs/benchmark.md) · [All docs](docs/README.md)
+
+---
+
+## What it has done
+
+Two branches of [mender-experiment](https://github.com/dileepadev/mender-experiment) were broken on purpose, and Mender took each failed run from there.
+
+| What broke | What Mender did |
+| --- | --- |
+| A function was renamed and one caller was missed | [Opened a pull request](https://github.com/dileepadev/mender-experiment/pull/2) with the fix and a test that fails without it. A person merged it. |
+| A discount was applied after tax instead of before it | [Opened an issue](https://github.com/dileepadev/mender-experiment/issues/1) saying why it would not attempt a fix |
+
 ---
 
 ## Why this exists
@@ -58,17 +71,19 @@ An autonomous agent editing code needs hard limits, not prompt instructions.
 
 ## Failure classes
 
-Ordered by tractability. Early releases target the top of this list.
+What the default agent, which calls no model, does with each kind of failure.
 
-| Class | Status |
+| Class | What Mender does |
 | --- | --- |
-| Dependency drift and version breaks (version changes only, and only where a repository opts in) | Target |
-| Flaky tests (quarantine and report, never edit assertions) | Target |
-| Lint, format, and type errors | Target |
-| Broken imports, missing config keys | Target |
-| Failing assertions from a recent commit | Later |
+| Broken imports and unfinished renames | Repairs |
+| Lint and format violations | Repairs |
+| Type errors | Repairs when there is one clear answer, otherwise opens an issue |
+| Dependency drift and version breaks | Repairs, by changing versions only, and only where a repository opts in |
+| Missing config keys | Attempts a repair with the Claude-backed agent only |
+| Flaky tests | Reports them for quarantine, and never edits the test |
+| Failing assertions | Reports them. Repairing them is for later |
 | Logic bugs | Out of scope for now |
-| Infrastructure and network flakes | Detect and report only |
+| Infrastructure and network failures | Reports them |
 
 Logic bugs are deliberately excluded early. Confident wrongness on subtle bugs is the fastest way to lose trust in an autonomous tool.
 
@@ -78,9 +93,13 @@ Logic bugs are deliberately excluded early. Confident wrongness on subtle bugs i
 
 Mender is measured against a corpus of failures with known correct outcomes, and the results are published in [docs/benchmark.md](docs/benchmark.md), including the unflattering ones. Most of the corpus is hand-built so far. The part taken from real CI history is small, and says so.
 
+All 12 hand-built cases end the way they should: six repaired, six declined, and no false fixes. That shows the loop does what it was designed to do, not how often it would help on your repository.
+
+What is tracked, or will be once there is enough to count:
+
 - Repair rate by failure class
 - **False-fix rate** — patches that passed CI but were wrong on human review
-- PR acceptance rate (merged without modification)
+- PR acceptance rate (merged without modification), which one merged pull request is too few to give
 - Mean time from failure to PR
 - Cost per repair
 - Abstention rate
@@ -104,6 +123,7 @@ mender/
 │   ├── intake.py              # is this failure Mender's business at all?
 │   ├── worker.py              # works through the queue, one run at a time
 │   ├── dependencies.py        # reads manifests and lockfiles
+│   ├── redaction.py           # takes anything that looks like a credential out of logs
 │   ├── tracing.py             # optional tracing to Langfuse
 │   ├── watch/                 # CI webhook and the queue behind it
 │   ├── github/                # App tokens, logs, runs, and checkout
@@ -129,15 +149,28 @@ exposed to the text that did the confusing.
 
 ## Using it
 
-```bash
-uv sync --dev
+You need [uv](https://docs.astral.sh/uv/), Git, Docker, and [gh](https://cli.github.com/), signed in.
 
-mender validate                              # check a mender.yaml
-mender classify build.log                    # what kind of failure is this?
-mender reproduce build.log -w /path/to/repo  # can it be made to happen again?
-mender repair build.log -w /path/to/repo     # the whole loop, on a checkout you have
-mender run https://github.com/OWNER/NAME/actions/runs/ID   # the whole loop, from a URL
-mender eval                                  # run the corpus and print the numbers
+```bash
+git clone https://github.com/dileepadev/mender.git
+cd mender
+uv sync --dev
+```
+
+Then take a failed run through the whole loop. Nothing is posted to GitHub:
+
+```bash
+uv run mender run https://github.com/OWNER/NAME/actions/runs/ID
+```
+
+Each stage is also a command of its own:
+
+```bash
+uv run mender validate                              # check a mender.yaml
+uv run mender classify build.log                    # what kind of failure is this?
+uv run mender reproduce build.log -w /path/to/repo  # can it be made to happen again?
+uv run mender repair build.log -w /path/to/repo     # the whole loop, on a checkout you have
+uv run mender eval                                  # run the corpus and print the numbers
 ```
 
 `run` reads the logs through `gh`, checks the code out at the failing commit, and
@@ -147,8 +180,8 @@ yet, pass one with `--config`. That works for dry runs only.
 To handle failures as they happen, run the receiver and the worker side by side:
 
 ```bash
-mender watch   # receives webhooks and queues failed runs
-mender work    # takes them through the loop
+uv run mender watch   # receives webhooks and queues failed runs
+uv run mender work    # takes them through the loop
 ```
 
 [docs/github-app.md](docs/github-app.md) covers the GitHub App behind them.
@@ -211,3 +244,9 @@ The phase-by-phase plan, with exit criteria, is in [TODO.md](TODO.md).
 ## Author
 
 Built by [Dileepa Bandara](https://dileepa.dev) — AI Engineer working on agents, MCP, and retrieval systems.
+
+---
+
+## Contributing and license
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to help, and [SECURITY.md](SECURITY.md) how to report a vulnerability. Mender is released under the [MIT License](LICENSE).
