@@ -11,7 +11,7 @@ Changes are organized into the following categories:
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-27
+## [0.1.0] - 2026-12-31
 
 The first release: a failed GitHub Actions run goes in, and a proven fix or an honest refusal comes out.
 
