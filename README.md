@@ -76,7 +76,8 @@ What the default agent, which calls no model, does with each kind of failure.
 | Class | What Mender does |
 | --- | --- |
 | Broken imports and unfinished renames | Repairs |
-| Lint and format violations | Repairs |
+| Unused imports | Repairs. It is the only lint rule the default agent fixes so far |
+| Formatting | Repairs, with the repository's own formatter |
 | Type errors | Repairs when there is one clear answer, otherwise opens an issue |
 | Dependency drift and version breaks | Repairs, by changing versions only, and only where a repository opts in |
 | Missing config keys | Attempts a repair with the Claude-backed agent only |
