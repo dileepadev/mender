@@ -4,7 +4,7 @@
 
 Mender watches your pipeline, reproduces failures in a sandbox, diagnoses the root cause, and opens a pull request containing both the fix and the regression test that proves it. When it cannot prove a fix, it opens an issue with its diagnosis instead of guessing.
 
-> **Status: early development.** Mender takes a failed GitHub Actions run from its URL, or from a webhook, through the whole loop, and the safety model below is enforced in code. What it has not done yet is have a pull request merged into a real repository. Until it has, run it dry, which is the default. See [TODO.md](TODO.md) for the current state and [docs/benchmark.md](docs/benchmark.md) for the numbers.
+> **Status: early development.** Mender takes a failed GitHub Actions run from its URL, or from a webhook, through the whole loop, and the safety model below is enforced in code. Its first pull request has been merged, in a repository built for testing it. Until it has done the same in a repository that was not, run it dry, which is the default. See [TODO.md](TODO.md) for the current state and [docs/benchmark.md](docs/benchmark.md) for the numbers.
 
 ---
 
@@ -181,10 +181,15 @@ point it at code you would run yourself.
 - [x] A queue, a kill switch, and GitHub App authentication
 - [x] Format, type-error, and dependency-drift repairs
 - [x] Replay harness for real failures, and published results
-- [ ] First Mender-authored PR merged into a real repository
-- [ ] Enough real, repairable failures in the corpus for its numbers to mean something
+- [x] First Mender-authored PR merged, in a repository built for testing it
 
 The phase-by-phase plan, with exit criteria, is in [TODO.md](TODO.md).
+
+### After v0.1.0 — Evidence from real repositories
+
+- [ ] A Mender-authored PR merged into a repository that was not built for testing it
+- [ ] Enough real, repairable failures in the corpus for its numbers to mean something
+- [ ] Results for the Claude-backed agent
 
 ### Stage 1 — Installable
 

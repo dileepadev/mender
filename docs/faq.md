@@ -91,7 +91,7 @@ An agent with no boundaries editing arbitrary code is a bad idea. Mender is an a
 
 You can try it. `mender run <run URL>` takes a failed GitHub Actions run through the whole loop and writes the result to a file. Nothing reaches the repository unless you add `--publish github`.
 
-What it has not done yet is have a pull request merged into a real repository, so treat it as early software. [TODO.md](../TODO.md) has the current state.
+Its first pull request has been merged, in a repository built for testing it, so treat it as early software. [TODO.md](../TODO.md) has the current state.
 
 ### What languages will it support?
 
