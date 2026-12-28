@@ -52,6 +52,7 @@ Changes are organized into the following categories:
 - Pull requests link to the failing run, and long titles are no longer cut off inside a word.
 - An earlier pull request for the same run is found by the run it names, not by its title, so rewording a diagnosis cannot open a second one.
 - Every command now removes its container when it is told to stop. Before, only `mender work` did.
+- The Claude-backed agent could not send a request with its default settings: the SDK refuses to wait for an answer that long unless it is streamed. It streams now. An answer that is cut off, or a missing sign-in, now ends the repair with a reason instead of a crash.
 
 <!-- e.g., -->
 <!-- Unreleased -->

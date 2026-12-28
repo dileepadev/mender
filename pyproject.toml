@@ -26,7 +26,7 @@ dependencies = [
 [project.optional-dependencies]
 # The model-backed diagnosis agent. Optional: every deterministic path through
 # the repair loop, and the whole test suite, runs without it.
-agent = ["anthropic>=0.40"]
+agent = ["anthropic>=1.0"]
 
 # Sends each repair to Langfuse as a trace. Optional, and off unless asked for.
 tracing = ["langfuse>=5.0"]
@@ -44,7 +44,7 @@ mender = "mender.cli:app"
 dev = [
   # Installed for development so the optional agent layer is type-checked and
   # importable in CI. It stays an optional extra at runtime.
-  "anthropic>=0.40",
+  "anthropic>=1.0",
   "langfuse>=5.0",
   "mypy>=1.13",
   # The dependency-drift eval case installs from a local folder with pip, which
