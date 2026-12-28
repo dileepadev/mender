@@ -1,0 +1,14 @@
+# How this repository runs its checks, from its own CI workflow.
+version: 1
+language: python
+test_command: uv run --no-sync pytest -q
+lint_command: uv run --no-sync ruff check .
+type_check_command: uv run --no-sync mypy src scripts tests
+format_command: uv run --no-sync ruff format --check .
+sandbox:
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm
+  setup_command: uv sync --locked --all-groups
+  timeout_seconds: 600
+  memory_mb: 3072
+policy:
+  allow_paths: ["src/**", "scripts/**", "tests/**"]

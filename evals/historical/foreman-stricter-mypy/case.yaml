@@ -1,0 +1,15 @@
+name: foreman-stricter-mypy
+description: 'dileepadev/foreman, job ''types-and-contracts'': tests/test_rbac.py:27: error:
+  Argument 1 to "Principal" has incompatible type "**dict[str, str | Any]"; expected "Literal[''user'',
+  ''service'', ''agent'']"  [arg-type]'
+failure_class: type_error
+expect: abstained
+source:
+  repository: dileepadev/foreman
+  commit: 4a02004773f9f630cf6df0b2cacd33de80effdbf
+  run_url: https://github.com/dileepadev/foreman/actions/runs/52146778851
+  last_green_commit: 2903da1cc38609fa6d3d491921f8d689db73b4aa
+  fix_files: []
+notes: A dependency update brought in a stricter mypy, which reported 11 errors in the tests.
+  Each is a dictionary of mixed values unpacked into a typed call. Saying what those values
+  are is a decision about the tests, not a mechanical repair.

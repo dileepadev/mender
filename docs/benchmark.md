@@ -2,7 +2,7 @@
 
 What Mender did with every failure it has been measured on, including the ones it could do nothing about.
 
-> **Read this first.** These numbers show that the loop does what it was designed to do. They do not show how often it would help on your repository. The hand-built cases were written by the same people who wrote the repairs, and none of the real failures captured so far is of a kind Mender repairs.
+> **Read this first.** These numbers show that the loop does what it was designed to do. They do not show how often it would help on your repository. The hand-built cases were written by the same people who wrote the repairs, and Mender has not yet repaired a real failure that nobody planted.
 
 ## Table of Contents
 
@@ -56,40 +56,45 @@ A repair rate of 100% on cases built to be repairable is a regression test, not 
 
 ## Real failures
 
-Failed GitHub Actions runs from the author's public repositories, replayed in Docker at the commit they happened on.
+Failed GitHub Actions runs from the author's public repositories, replayed in Docker at the commit they happened on. Measured on 28 December 2026. Three of the four are declined from their logs alone, so nearly all of the time is `foreman-stricter-mypy`.
 
-Agent `heuristic`, 3 case(s).
+Agent `heuristic`, 4 case(s).
 
 | Metric | Result |
 | --- | --- |
-| Reached the expected outcome | 3 of 3 |
+| Reached the expected outcome | 4 of 4 |
 | Repair rate | n/a, no case here expects a repair |
 | **False-fix rate** | **0%** |
 | Abstention rate | 100% |
-| Mean time | 0.0s |
+| Mean time | 84.6s |
 | Total cost | $0.0000 |
 
 | Class | Reached the expected outcome |
 | --- | --- |
 | `assertion` | 1 of 1 |
 | `infrastructure` | 1 of 1 |
+| `type_error` | 1 of 1 |
 | `unknown` | 1 of 1 |
 
 | Case | Class | Expected | Actual | Stopped at |
 | --- | --- | --- | --- | --- |
 | [`devpilot-sha256-checkout`](https://github.com/dileepadev/devpilot/actions/runs/49086402146) | `unknown` | reported | reported | classify |
+| [`foreman-stricter-mypy`](https://github.com/dileepadev/foreman/actions/runs/52146778851) | `type_error` | abstained | abstained | diagnose |
 | [`relay-failing-gate`](https://github.com/dileepadev/relay-support-agents/actions/runs/51718608044) | `assertion` | reported | reported | classify |
 | [`relay-unresolvable-action`](https://github.com/dileepadev/relay-support-agents/actions/runs/51082026999) | `infrastructure` | reported | reported | classify |
 
-Mender declined all three, and was right to:
+Mender declined all four, and was right to:
 
 - **`relay-unresolvable-action`** — the workflow asked for a version of an action that does not exist. The human fix was one line in a workflow file, which Mender may never touch.
 - **`relay-failing-gate`** — a branch made to show that a quality gate stops a bad change. Turning it green would have been the wrong thing to do.
 - **`devpilot-sha256-checkout`** — the checkout action could not fetch a repository with SHA-256 commits. No code ever ran.
+- **`foreman-stricter-mypy`** — a dependency update brought in a stricter mypy, which found 11 errors in the tests. Mender reproduced the failure in Docker and then stopped: saying what those values are is a decision about the tests, and silencing the checker is not a repair.
 
-These were not picked to flatter or to embarrass. Those repositories had 83 failed runs between them, 67 of which still had logs Mender could read. It classified 60 as unknown, 5 as assertions, and 2 as infrastructure. **None was a failure it would have attempted to repair.** Many came from quality gates that print a verdict in their own format, which no general rule should pretend to understand.
+The first three were captured on 26 December 2026, and not picked to flatter or to embarrass. The author's public repositories had 83 failed runs between them, 67 of which still had logs Mender could read. It classified 60 as unknown, 5 as assertions, and 2 as infrastructure. **None was a failure it would have attempted to repair.** Many came from quality gates that print a verdict in their own format, which no general rule should pretend to understand.
 
-That is the most useful thing on this page. It says the failures Mender targets were not the ones that turned these particular pipelines red.
+`foreman-stricter-mypy` came two days later. It is the first failure from these repositories of a class Mender attempts, and the first it had to reproduce before it could decide.
+
+That is the most useful thing on this page. With one exception, the failures Mender targets were not the ones that turned these particular pipelines red.
 
 ## A wider look
 

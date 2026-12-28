@@ -1,0 +1,171 @@
+ Downloaded ruff
+ Downloaded numpy
+ Downloaded duckdb
+ Downloaded mypy
+ Downloaded pyarrow
+      Built foreman @ file:///home/runner/work/foreman/foreman
+Prepared 134 packages in 1.33s
+Installed 134 packages in 113ms
+ + aiosqlite==0.22.1
+ + annotated-doc==0.0.5
+ + annotated-types==0.8.0
+ + anthropic==1.5.0
+ + anyio==4.15.1
+ + ast-serialize==0.13.1
+ + attrs==26.1.0
+ + backoff==2.2.1
+ + certifi==2026.11.20
+ + cffi==2.1.1
+ + cfgv==3.5.0
+ + charset-normalizer==3.5.1
+ + click==8.5.0
+ + coverage==7.16.0
+ + cryptography==50.0.1
+ + distlib==0.4.3
+ + distro==1.9.0
+ + docstring-parser==0.18.0
+ + duckdb==1.5.5
+ + fastapi==0.168.3
+ + filelock==4.7.0
+ + foreman==0.1.0 (from file:///home/runner/work/foreman/foreman)
+ + google-auth==2.58.0
+ + google-genai==2.23.0
+ + googleapis-common-protos==1.75.3
+ + grimp==3.21
+ + grpcio==1.83.1
+ + h11==0.16.0
+ + httpcore==1.0.9
+ + httpcore2==2.12.0
+ + httptools==0.8.0
+ + httpx==0.29.0
+ + httpx2==2.12.0
+ + hypothesis==6.177.1
+ + identify==2.6.19
+ + idna==3.19
+ + import-linter==2.18
+ + iniconfig==2.3.0
+ + jiter==0.17.0
+ + jsonpatch==1.33
+ + jsonpointer==3.1.1
+ + jsonschema==4.26.0
+ + jsonschema-specifications==2025.9.1
+ + langchain-core==1.6.3
+ + langchain-protocol==0.0.19
+ + langfuse==5.3.0
+ + langgraph==1.3.6
+ + langgraph-checkpoint==4.4.2
+ + langgraph-checkpoint-sqlite==3.2.0
+ + langgraph-prebuilt==1.2.0
+ + langgraph-sdk==0.4.17
+ + langsmith==0.18.3
+ + librt==0.17.0
+ + markdown-it-py==4.2.0
+ + mcp==2.2.0
+ + mcp-types==2.2.0
+ + mdurl==0.1.2
+ + meteorjson==3.13.0
+ + mypy==2.5.0
+ + mypy-extensions==1.2.0
+ + neo4j==6.4.1
+ + nodeenv==1.10.0
+ + numpy==2.5.5
+ + ollama==0.6.5
+ + openai==3.74.1
+ + opentelemetry-api==1.46.2
+ + opentelemetry-exporter-http-transport==0.67b2
+ + opentelemetry-exporter-otlp==1.46.2
+ + opentelemetry-exporter-otlp-common==0.67b2
+ + opentelemetry-exporter-otlp-proto-common==1.46.2
+ + opentelemetry-exporter-otlp-proto-grpc==1.46.2
+ + opentelemetry-exporter-otlp-proto-http==1.46.2
+ + opentelemetry-proto==1.46.2
+ + opentelemetry-sdk==1.46.2
+ + opentelemetry-semantic-conventions==0.67b2
+ + ormsgpack==1.12.2
+ + packaging==26.3
+ + pathspec==1.1.1
+ + pdfminer-six==20260107
+ + pdfplumber==0.11.11
+ + pgvector==0.5.1
+ + pillow==13.0.0
+ + platformdirs==4.11.8
+ + pluggy==1.6.0
+ + pre-commit==4.7.0
+ + protobuf==7.36.1
+ + psycopg==3.3.5
+ + psycopg-binary==3.3.5
+ + pyarrow==25.0.1
+ + pyasn1==0.6.5
+ + pyasn1-modules==0.4.2
+ + pycparser==3.0
+ + pydantic==2.14.4
+ + pydantic-core==2.50.5
+ + pydantic-settings==2.16.4
+ + pygments==2.21.0
+ + pyjwt==2.15.1
+ + pypdf==7.4.2
+ + pypdfium2==5.16.1
+ + pytest==9.2.0
+ + pytest-asyncio==1.5.0
+ + pytest-cov==7.1.0
+ + python-discovery==1.9.16
+ + python-dotenv==1.2.3
+ + python-multipart==0.0.32
+ + pytz==2026.3.post1
+ + pyyaml==6.0.3
+ + referencing==0.37.0
+ + requests==2.34.2
+ + requests-toolbelt==1.0.0
+ + rich==15.0.0
+ + rpds-py==2026.6.3
+ + ruff==0.17.8
+ + shellingham==1.5.4
+ + sniffio==1.3.1
+ + sortedcontainers==2.4.0
+ + sqlite-vec==0.1.9
+ + sse-starlette==3.4.11
+ + starlette==1.6.0
+ + tenacity==9.1.4
+ + truststore==0.10.4
+ + typer==0.29.5
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.4
+ + urllib3==2.8.1
+ + uuid-utils==0.17.1
+ + uvicorn==0.52.4
+ + uvloop==0.22.1
+ + virtualenv==21.19.0
+ + watchfiles==1.2.0
+ + websockets==16.1.1
+ + wrapt==2.4.1
+ + xxhash==4.0.1
+ + zstandard==0.25.0
+uv run mypy src scripts tests
+shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+env:
+  UV_VERSION: 0.13.7
+  UV_LOCKED: 1
+  FOREMAN_TIER_SMALL: ["mock"]
+  FOREMAN_TIER_LARGE: ["mock"]
+  UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+  UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+tests/test_rbac.py:27: error: Argument 1 to "Principal" has incompatible type "**dict[str, str | Any]"; expected "Literal['user', 'service', 'agent']"  [arg-type]
+tests/test_rbac.py:27: error: Argument 1 to "Principal" has incompatible type "**dict[str, str | Any]"; expected "frozenset[Scope] | None"  [arg-type]
+tests/test_rbac.py:27: error: Argument 1 to "Principal" has incompatible type "**dict[str, str | Any]"; expected "frozenset[str] | None"  [arg-type]
+tests/test_mcp_http.py:66: error: Returning Any from function declared to return "dict[str, Any]"  [no-any-return]
+tests/test_mcp_http.py:292: error: Argument 1 to "token" of "Issuer" has incompatible type "**dict[str, str | Any]"; expected "tuple[str, ...]"  [arg-type]
+tests/test_auth.py:53: error: Argument 1 to "create" of "ApiKeys" has incompatible type "**dict[str, str | Any]"; expected "frozenset[Scope] | None"  [arg-type]
+tests/test_auth.py:53: error: Argument 1 to "create" of "ApiKeys" has incompatible type "**dict[str, str | Any]"; expected "timedelta"  [arg-type]
+tests/test_auth.py:53: error: Argument 1 to "create" of "ApiKeys" has incompatible type "**dict[str, str | Any]"; expected "Literal['live', 'test']"  [arg-type]
+tests/test_auth.py:305: error: Argument 1 to "create" of "ApiKeys" has incompatible type "**dict[str, str | Any]"; expected "frozenset[Scope] | None"  [arg-type]
+tests/test_auth.py:305: error: Argument 1 to "create" of "ApiKeys" has incompatible type "**dict[str, str | Any]"; expected "timedelta"  [arg-type]
+tests/test_auth.py:305: error: Argument 1 to "create" of "ApiKeys" has incompatible type "**dict[str, str | Any]"; expected "Literal['live', 'test']"  [arg-type]
+Found 11 errors in 3 files (checked 233 source files)
+Post job cleanup.
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/3f5f27a5-56ce-42a1-920b-61690e2e5c98' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+Removing SSH command configuration
+Removing HTTP extra header
+Removing includeIf entries pointing to credentials config files
+Cleaning up orphan processes
