@@ -148,7 +148,7 @@ them.
 ## After v0.1.0 — Evidence from real repositories
 
 - [ ] A Mender-authored pull request merged into a repository that was not built for testing it
-- [ ] Real failures of a class Mender repairs. All three captured so far are ones it should decline. [Three candidates](docs/benchmark.md#a-wider-look) are found and have no result yet
+- [ ] Real failures of a class Mender repairs. All four captured so far are ones it should decline. [Three candidates](docs/benchmark.md#a-wider-look) are found and have no result yet
 - [ ] Results for the Claude-backed agent. Only the deterministic one has been measured, and no real model has answered the other yet
 - [ ] Failures announced by the App's own webhook. The delivery that has been proven came from a webhook on the repository
 
