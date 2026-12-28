@@ -734,7 +734,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", marker = "extra == 'agent'", specifier = ">=0.40" },
+    { name = "anthropic", marker = "extra == 'agent'", specifier = ">=1.0" },
     { name = "langfuse", marker = "extra == 'tracing'", specifier = ">=5.0" },
     { name = "packaging", specifier = ">=24.0" },
     { name = "pydantic", specifier = ">=2.9" },
@@ -745,7 +745,7 @@ provides-extras = ["agent", "tracing"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "anthropic", specifier = ">=0.40" },
+    { name = "anthropic", specifier = ">=1.0" },
     { name = "langfuse", specifier = ">=5.0" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "pip", specifier = ">=24.0" },

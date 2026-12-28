@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from mender.diagnose.agent import (
     AgentError,
@@ -68,6 +68,27 @@ class _Response(BaseModel):
     notes: str = ""
 
 
+_UNPARSEABLE = "The model returned no parseable diagnosis."
+_UNUSABLE = {
+    "refusal": (
+        "The model declined to answer. This most often means the log contents "
+        "tripped a safety classifier; a human should read the run directly."
+    ),
+    "max_tokens": (
+        "The model ran out of room before it finished its answer. A partial patch "
+        "is not a patch, so nothing it wrote was used."
+    ),
+    "model_context_window_exceeded": (
+        "The failure and the code around it were too long for the model to read "
+        "and still answer, so nothing it wrote was used."
+    ),
+    "schema_enforcement_failed": (
+        "The model's answer did not have the required structure, so nothing it wrote was used."
+    ),
+}
+"""What to say about an answer that ended any way but normally."""
+
+
 class AnthropicAgent:
     """Diagnoses a reproduced failure using a Claude model."""
 
@@ -89,7 +110,8 @@ class AnthropicAgent:
         Args:
             model: The Claude model ID to diagnose with.
             max_tokens: Output cap. Whole files come back here, so this is
-                generous by default.
+                generous by default. The answer is streamed, because the SDK
+                refuses to wait for one this long in a single response.
             effort: Thinking depth — ``low`` through ``max``.
             client: A pre-built ``anthropic.Anthropic``. Constructed on first
                 use when omitted, which is what defers the import and the
@@ -113,12 +135,14 @@ class AnthropicAgent:
             request: The assembled diagnosis packet.
 
         Returns:
-            The model's diagnosis. A refusal, or an answer the schema rejects,
-            comes back as a zero-edit diagnosis rather than an exception: an
-            unusable answer is an abstention, which the loop already handles.
+            The model's diagnosis. A refusal, an answer that was cut off, or one
+            the schema rejects comes back as a zero-edit diagnosis rather than an
+            exception: an unusable answer is an abstention, which the loop
+            already handles. It still carries what the call cost.
 
         Raises:
-            AgentError: If the SDK is missing or the API call itself fails.
+            AgentError: If the SDK is missing, nobody is signed in, or the API
+                call itself fails.
         """
         client = self._ensure_client()
         anthropic = _import_sdk()
@@ -135,40 +159,44 @@ class AnthropicAgent:
             metadata={"effort": self.effort, "max_tokens": self.max_tokens},
         ) as generation:
             try:
-                response = client.messages.parse(
+                with client.messages.stream(
                     model=self.model,
                     max_tokens=self.max_tokens,
                     system=SYSTEM_PROMPT,
-                    output_config={"effort": self.effort},
+                    output_config={
+                        "effort": self.effort,
+                        "format": {
+                            "type": "json_schema",
+                            "schema": anthropic.transform_schema(_Response),
+                        },
+                    },
                     messages=[{"role": "user", "content": message}],
-                    output_format=_Response,
-                )
-            except anthropic.APIError as exc:  # pragma: no cover - network path
+                ) as stream:
+                    response = stream.get_final_message()
+            except anthropic.APIError as exc:
                 raise AgentError(f"The Anthropic API call failed: {exc}") from exc
+            except TypeError as exc:
+                # What the SDK raises, before sending anything, when it finds no
+                # credentials. Any other TypeError is a bug and stays one.
+                if "authentication" not in str(exc):
+                    raise
+                raise AgentError(
+                    "No Anthropic credentials were found. Run `ant auth login`, or set "
+                    "ANTHROPIC_API_KEY."
+                ) from exc
             cost = self._cost(response)
+            stop_reason = str(response.stop_reason)
+            parsed = _parse(response) if stop_reason == "end_turn" else None
             generation.update(
-                output=_answer(response),
+                output=_answer(response, parsed),
                 usage=_usage(response),
                 cost_usd=cost,
-                metadata={"stop_reason": str(response.stop_reason)},
+                metadata={"stop_reason": stop_reason},
             )
 
-        if response.stop_reason == "refusal":
+        if parsed is None:
             return Diagnosis(
-                root_cause=(
-                    "The model declined to answer. This most often means the log "
-                    "contents tripped a safety classifier; a human should read the "
-                    "run directly."
-                ),
-                confidence=0.0,
-                agent=self.name,
-                cost_usd=cost,
-            )
-
-        parsed: _Response | None = response.parsed_output
-        if parsed is None:  # pragma: no cover - schema is enforced server-side
-            return Diagnosis(
-                root_cause="The model returned no parseable diagnosis.",
+                root_cause=_UNUSABLE.get(stop_reason, _UNPARSEABLE),
                 confidence=0.0,
                 agent=self.name,
                 cost_usd=cost,
@@ -214,9 +242,24 @@ def _usage(response: Any) -> dict[str, int]:  # noqa: ANN401 - optional SDK
     }
 
 
-def _answer(response: Any) -> dict[str, Any]:  # noqa: ANN401 - optional SDK
+def _parse(response: Any) -> _Response | None:  # noqa: ANN401 - optional SDK
+    """Read the structured answer, which is the last text the model wrote.
+
+    The SDK can do this while it streams, but it raises on a cut-off answer and
+    takes the token counts down with it. What a failed call cost still counts
+    towards the budget.
+    """
+    texts = [block.text for block in response.content if block.type == "text"]
+    if not texts:
+        return None
+    try:
+        return _Response.model_validate_json(texts[-1])
+    except ValidationError:
+        return None
+
+
+def _answer(response: Any, parsed: _Response | None) -> dict[str, Any]:  # noqa: ANN401
     """Collect what the model said, including any thinking it returned."""
-    parsed = response.parsed_output
     thinking = [
         block.thinking
         for block in getattr(response, "content", None) or []

@@ -11,10 +11,12 @@ import pytest
 from langfuse import Langfuse
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from tests.diagnose.test_agents import StubClient, StubResponse, agent_with, request_for
+from tests.anthropic_api import FakeApi
+from tests.diagnose.test_agents import agent_with, request_for
 from tests.helpers import FakeRunner, result
 
 from mender.config import MenderConfig
+from mender.diagnose.agent import AgentError
 from mender.diagnose.anthropic_agent import _Edit, _Response
 from mender.models import FailedRun
 from mender.redaction import redact
@@ -96,7 +98,7 @@ def test_one_repair_is_one_trace_with_the_cost_inside_it(
     report = Repairer(
         config,
         runner=FakeRunner(handle),
-        agent=agent_with(StubClient(StubResponse(answer)), tracer=recorder.tracer),
+        agent=agent_with(FakeApi(answer), tracer=recorder.tracer),
         publisher=DryRunPublisher(tmp_path / "out"),
         tracer=recorder.tracer,
     ).repair(FailedRun(repository="owner/repo", commit="a1b2c3d", logs=LINT), workspace)
@@ -163,13 +165,9 @@ def test_ordinary_text_is_left_alone() -> None:
 
 
 def test_a_model_call_that_raises_is_still_recorded(recorder: Recorder, tmp_path: Path) -> None:
-    class Failing(StubClient):
-        def parse(self, **kwargs: Any) -> StubResponse:
-            raise RuntimeError("connection lost")
+    agent = agent_with(FakeApi(status=500), tracer=recorder.tracer)
 
-    agent = agent_with(Failing(StubResponse(None)), tracer=recorder.tracer)
-
-    with pytest.raises(RuntimeError):
+    with pytest.raises(AgentError):
         agent.diagnose(request_for(tmp_path))
 
     assert "propose-fix" in recorder.spans()

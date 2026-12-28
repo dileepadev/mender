@@ -190,7 +190,8 @@ uv run mender work    # takes them through the loop
 Every command writes its evidence package to a file by default. Add
 `--publish github` to open a real pull request or issue, and `--agent anthropic`
 to use a Claude-backed agent instead of the deterministic one. That needs the
-optional extra (`uv sync --extra agent`) and an `ANTHROPIC_API_KEY`. Add
+optional extra (`uv sync --extra agent`), and `ant auth login` or an
+`ANTHROPIC_API_KEY`. No real model has answered it yet, so treat it as untried. Add
 `--trace langfuse` to record each stage (`uv sync --extra tracing`, and the usual
 `LANGFUSE_*` variables).
 
