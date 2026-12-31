@@ -11,11 +11,13 @@ Changes are organized into the following categories:
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-31
+- Changes for the next release are available in development branches.
+
+## [v0.1.0] - 2026-12-31
 
 The first release: a failed GitHub Actions run goes in, and a proven fix or an honest refusal comes out.
 
-### Added
+### Added - v0.1.0
 
 - **The repair loop, end to end.** `mender repair` takes a failed run from logs to a pull request or an abstention, with an exit at every stage.
 - **Sandbox.** A `Runner` interface with a Docker backend — no network, memory, CPU and process caps, all capabilities dropped, guaranteed teardown — and a local backend for development that documents exactly what it gives up. Reproduction distinguishes a real failure from a flaky one and never repairs the latter.
@@ -39,7 +41,7 @@ The first release: a failed GitHub Actions run goes in, and a proven fix or an h
 - CLI commands: `classify`, `reproduce`, `repair`, `run`, `watch`, `work`, `capture`, and `eval`.
 - `policies/default.yaml`, pinned to the code defaults by a test.
 
-### Changed
+### Changed - v0.1.0
 
 - A failure only counts as reproduced when it fails the same way CI did. Before, any non-zero exit was enough, so a sandbox with no test runner installed looked like a successful reproduction.
 - A patch also has to leave every lint, format, and type check that passed before it still passing.
@@ -47,7 +49,7 @@ The first release: a failed GitHub Actions run goes in, and a proven fix or an h
 - `README.md`, `docs/development.md`, `docs/how-it-works.md`, `docs/safety-and-limits.md`, and `policies/README.md` now describe what exists rather than what is planned.
 - `TODO.md` records the build plan phase by phase, each with an exit criterion.
 
-### Fixed
+### Fixed - v0.1.0
 
 - A failing test could swap a source file for a symbolic link to a file on the host, whose contents could then have ended up in a proposed patch. Links that leave the checkout are refused.
 - The regression test Mender writes for an incomplete rename could break the repository's own line-length or formatting check, which made Mender turn down its own correct fix.
@@ -58,5 +60,11 @@ The first release: a failed GitHub Actions run goes in, and a proven fix or an h
 - Every command now removes its container when it is told to stop. Before, only `mender work` did.
 - The Claude-backed agent could not send a request with its default settings: the SDK refuses to wait for an answer that long unless it is streamed. It streams now. An answer that is cut off, or a missing sign-in, now ends the repair with a reason instead of a crash.
 
-[Unreleased]: https://github.com/dileepadev/mender/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/dileepadev/mender/releases/tag/v0.1.0
+<!-- e.g., -->
+<!-- Unreleased -->
+<!-- v2.0.0 -->
+<!-- v0.1.0 -->
+<!-- v0.0.1 -->
+
+[Unreleased]: https://github.com/dileepadev/mender/branches
+[v0.1.0]: https://github.com/dileepadev/mender/releases/tag/v0.1.0
